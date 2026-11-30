@@ -43,7 +43,7 @@
       form: 'https://docs.google.com/forms/d/e/1FAIpQLSeBFESArpU4Bhd1E3B7rKedZX9UCj6KIBJ0qOCO-MKB_mA5zg/viewform',
       codeEntry: null,
       label: '사전알림 신청',
-      barTitle: '오브제 위스트벨',
+      barTitle: '오브제 리스트벨',
       barSub: '알림 신청 후 설문 완료 시 10% 할인쿠폰',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
       sessionKey: 'okb01_utm',
       showAfter: 0,
@@ -57,7 +57,7 @@
          갤러리 크기·세로 중앙 정렬 CSS 는 상품 본문(description) 안에 있다 — 여기 없음.
          이 키가 없는 상품(176)은 pcTop() 이 첫 줄에서 돌아간다. */
       pcTop: {
-        lines: ['12 · 16 · 24 lbs 세 가지 무게', '도장 대신 PVC로 감싼 무광 오프화이트', '특허 등록 제10-2792646호'],
+        lines: ['12 · 18 · 24 lb 세 가지 무게', '무광 연회색 PVC 코팅', '손잡이를 잡거나 팔에 끼우는 두 가지 그립'],
         note: '알림 신청 후 설문 완료 시 10% 할인쿠폰'
       }
     }
