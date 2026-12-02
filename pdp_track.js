@@ -60,6 +60,19 @@
     if ((PFX === 'otb01' || PFX === 'okb01') && e.isTrusted) {
       var oc = t.closest('a[data-otb-cta]');
       if (oc) { ev('cta_' + (oc.getAttribute('data-otb-cta') || 'unknown')); return; }
+      // 상세 본문 카카오톡 상담 링크(data-otb-cta 를 쓰면 otb01_pdp.js 가 신청 폼으로 바꿔치기해서 별도 표식, 대표 12/2)
+      var kk = t.closest('a[data-okb-kakao]');
+      if (kk) { ev('cta_kakao_' + (kk.getAttribute('data-okb-kakao') || 'body').replace(/[^A-Za-z0-9_]/g, '')); return; }
+      // 대표·추가 이미지 썸네일 클릭(몇 번째 사진을 보는지) — 이벤트 이름에 번호(GA4 Data API 가 미등록 파라미터를 못 읽음)
+      var th = t.closest('.xans-product-addimage li, .xans-product-addimage .ThumbImage');
+      if (th) {
+        var box = th.closest('.xans-product-addimage');
+        var items = box ? box.querySelectorAll('img.ThumbImage') : [];
+        var img = th.tagName === 'IMG' ? th : th.querySelector('img.ThumbImage');
+        var idx = Array.prototype.indexOf.call(items, img);
+        ev('thumb_' + (idx > -1 ? idx + 1 : 'x'));
+        return;
+      }
     }
     if (t.closest('#actionBuy,#actionBuyClone,#actionBuyCloneFixed,#action_buy_btn,.now_buy,a.buy_btn')) { if (e.isTrusted) ev('buy_click'); return; }
     if (t.closest('#actionCart,#actionCartClone,a.cart_btn')) { if (e.isTrusted) ev('cart_click'); return; }
