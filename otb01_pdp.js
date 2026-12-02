@@ -48,6 +48,7 @@
       sessionKey: 'okb01_utm',
       showAfter: 0,
       theme: { bar: '#0F1822', title: '#FFFFFF', sub: '#AAB2BC', btn: '#FFFFFF', btnFg: '#0F1822', pcBtn: '#0F1822' },   // 상세 ver 261202 남색 톤에 맞춤(대표 12/2 «색상 맞춰줘»)
+      kakaoAdd: 'https://pf.kakao.com/_xoxjTxlxj/friend',   // 설문 감사 화면의 «카카오톡 채널 추가» 추적 링크(?okb_go=kakao)가 보내는 곳(대표 12/2)
       barAlways: true,         // 대표 지시 2026-09-23 「스티키 CTA 맨위 중간 아래 다」 — 하단 신청 버튼이 보여도 고정바를 숨기지 않는다
       hideGallery: false,      // 대표 지시: 썸네일(대표+추가 12장)을 보여준다 — OTB01 처럼 접지 않는다
       gifFix: {},
@@ -116,6 +117,24 @@
   var CFG = PRODUCTS[pno()];
   function T(k, d) { return (CFG && CFG.theme && CFG.theme[k]) || d; }   // 상품별 색(없으면 예전 색)
   if (!CFG) return;
+  /* 추적 링크: …detail.html?product_no=185&okb_go=kakao&utm_… 로 들어오면 GA4 에 «채널 추가 누름» 한 줄을 남기고
+     카카오톡 채널 추가 화면으로 보낸다(구글 설문 감사 화면에는 추적 코드를 못 심어서 우리 몰을 한 번 거친다).
+     GA4 가 늦게 뜨면 최대 2.5초만 기다리고 무조건 보낸다 — 손님을 붙잡아 두지 않는다. */
+  try {
+    if (CFG.kakaoAdd && /[?&]okb_go=kakao(&|$)/.test(location.search)) {
+      var kDone = false, kGo = function () { if (kDone) return; kDone = true; location.replace(CFG.kakaoAdd); };
+      var kTry = 0, kTick = setInterval(function () {
+        kTry++;
+        if (typeof window.gtag === 'function') {
+          clearInterval(kTick);
+          try { window.gtag('event', CFG.key + '_kakao_add_click', { link_from: 'survey_thanks', event_callback: kGo }); } catch (e) {}
+          setTimeout(kGo, 800);
+        } else if (kTry >= 20) { clearInterval(kTick); kGo(); }
+      }, 100);
+      setTimeout(kGo, 2500);
+      return;
+    }
+  } catch (e) {}
   if (window.__otb01pdp) return; window.__otb01pdp = 1;
   /* 핵심 루틴이 죽으면 «조용히» 죽지 않게 — 광고 켜 놓고 구매버튼이 보이는 걸 모르면 안 된다 */
   function warn(where, e) { try { console.warn('[otb01_pdp] ' + where + ' 실패:', e && e.message ? e.message : e); } catch (x) {} }
