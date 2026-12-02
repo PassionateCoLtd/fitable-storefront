@@ -43,10 +43,11 @@
       form: 'https://docs.google.com/forms/d/e/1FAIpQLSeBFESArpU4Bhd1E3B7rKedZX9UCj6KIBJ0qOCO-MKB_mA5zg/viewform',
       codeEntry: null,
       label: '사전알림 신청',
-      barTitle: '오브제 위스트벨',
-      barSub: '12월 출시 · 10% 할인쿠폰',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
+      barTitle: '오브제 리스트벨',
+      barSub: '알림 신청 후 설문 완료 시 10% 할인쿠폰',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
       sessionKey: 'okb01_utm',
       showAfter: 0,
+      theme: { bar: '#0F1822', title: '#FFFFFF', sub: '#AAB2BC', btn: '#FFFFFF', btnFg: '#0F1822', pcBtn: '#0F1822' },   // 상세 ver 261202 남색 톤에 맞춤(대표 12/2 «색상 맞춰줘»)
       barAlways: true,         // 대표 지시 2026-09-23 「스티키 CTA 맨위 중간 아래 다」 — 하단 신청 버튼이 보여도 고정바를 숨기지 않는다
       hideGallery: false,      // 대표 지시: 썸네일(대표+추가 12장)을 보여준다 — OTB01 처럼 접지 않는다
       gifFix: {},
@@ -57,8 +58,8 @@
          갤러리 크기·세로 중앙 정렬 CSS 는 상품 본문(description) 안에 있다 — 여기 없음.
          이 키가 없는 상품(176)은 pcTop() 이 첫 줄에서 돌아간다. */
       pcTop: {
-        lines: ['12 · 16 · 24 lbs 세 가지 무게', '도장 대신 PVC로 감싼 무광 오프화이트', '특허 등록 제10-2792646호'],
-        note: '12월 출시 예정 · 사전알림 신청 시 10% 할인쿠폰'
+        lines: ['12 · 18 · 24 lb 세 가지 무게', '무광 연회색 PVC 코팅', '손잡이를 잡거나 팔에 끼우는 두 가지 그립'],
+        note: '알림 신청 후 설문 완료 시 10% 할인쿠폰'
       }
     }
   };
@@ -113,6 +114,7 @@
     return m ? m[1] : '';
   }
   var CFG = PRODUCTS[pno()];
+  function T(k, d) { return (CFG && CFG.theme && CFG.theme[k]) || d; }   // 상품별 색(없으면 예전 색)
   if (!CFG) return;
   if (window.__otb01pdp) return; window.__otb01pdp = 1;
   /* 핵심 루틴이 죽으면 «조용히» 죽지 않게 — 광고 켜 놓고 구매버튼이 보이는 걸 모르면 안 된다 */
@@ -139,19 +141,19 @@
       '#prdDetail::before,#prdDetail::after,' +
       '#prdDetail .cont::before,#prdDetail .cont::after{content:none!important;}' +
       'body{-webkit-text-size-adjust:100%;}' +
-      '#otb01-bar{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#161310;' +
+      '#otb01-bar{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:' + T('bar', '#161310') + ';' +
       'display:none;align-items:center;justify-content:space-between;gap:16px;' +
       'padding:11px 76px 11px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));' +
       "font-family:'SUIT','Noto Sans KR','Apple SD Gothic Neo',sans-serif;" +
       'box-shadow:0 -6px 24px rgba(0,0,0,.28);}' +
       '#otb01-bar .otb01-l{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}' +
-      '#otb01-bar .otb01-t{font-size:13px;font-weight:700;color:#f0ece6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;}' +
-      '#otb01-bar .otb01-s{font-size:11.5px;color:#b3aa9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+      '#otb01-bar .otb01-t{font-size:13px;font-weight:700;color:' + T('title', '#f0ece6') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;}' +
+      '#otb01-bar .otb01-s{font-size:11.5px;color:' + T('sub', '#b3aa9f') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
       'body.otb01-bar-on #otb01-d{padding-bottom:96px;}' +
       '#otb01-d{text-align:left!important;}' +
       '#otb01-d .ctr,#otb01-d .ctr *{text-align:center!important;}' +
       '#otb01-d h2,#otb01-d h3,#otb01-d p,#otb01-d .eb{display:block!important;visibility:visible!important;}' +
-      '#otb01-bar .otb01-b{flex:0 0 auto;background:#A89887;color:#fff;border-radius:8px;' +
+      '#otb01-bar .otb01-b{flex:0 0 auto;background:' + T('btn', '#A89887') + ';color:' + T('btnFg', '#fff') + ';border-radius:8px;' +
       'padding:14px 26px;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;}' +
       // 모바일 오른쪽 76px 는 비워둔다 — 채널톡 상담 버튼이 그 자리에 떠서 CTA 「…받기」를 가린다(2026-09-02 실측)
       '@media (max-width:520px){#otb01-bar{padding:10px 76px 10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;}' +
@@ -162,7 +164,7 @@
         '#okb01-pctop .okb01-pt-n{margin:0 0 16px;padding:11px 14px;background:#F4EFE8;border-radius:6px;' +
         'font-size:14px;font-weight:600;line-height:1.5;color:#3A322B;word-break:keep-all;}' +
         '#okb01-pctop .okb01-pt-b{display:block;box-sizing:border-box;width:100%;padding:17px 0;border-radius:6px;' +
-        'background:#262626;color:#fff!important;font-size:16px;font-weight:700;line-height:1.3;text-align:center;text-decoration:none!important;}' +
+        'background:' + T('pcBtn', '#262626') + ';color:#fff!important;font-size:16px;font-weight:700;line-height:1.3;text-align:center;text-decoration:none!important;}' +
         '#okb01-pctop .okb01-pt-b:hover{background:#000;}' : '');
     (document.head || document.documentElement).appendChild(st);
   } catch (e) { warn('가림 CSS 주입', e); }
