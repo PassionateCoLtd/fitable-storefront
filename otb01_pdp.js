@@ -30,7 +30,7 @@
       form: 'https://docs.google.com/forms/d/e/1FAIpQLSc9UPRzbGt6gG8_wTQqXB75LZMai0jsncnYMw-wKjv13oUtJw/viewform',
       codeEntry: 'entry.2069746961',
       label: '사전예약 알림신청',
-      barTitle: '테이블 바이크 루프',
+      barTitle: '테이블바이크',   // 2026-12-11 대표 «루프 지워» · 리스트벨처럼 짧게
       barSub: '오픈 알림 신청 · 결제 없음',   // 2026-12-11 대표 «옛 가격·마감 문구 정리» (옛: 499,000원 · 9월 14일 마감)
      // (옛 설명) 가격을 고정바에 올렸다(2026-09-04) — 신청자의 61%가 가격을 못 보고 눌렀고, 고정바가 클릭의 43%를 차지한다
       sessionKey: 'otb01_utm',
