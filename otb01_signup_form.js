@@ -46,6 +46,19 @@
         CONFIRM_ENTRY: null,
         PHONE_ENTRY: null,
         SESSION_KEY: 'okb01_utm',
+        /* 비상 접수함(2026-12-12) — 신청 서버(사무실 맥)가 꺼져 있으면 ngrok 이 CORS 없는 오류 페이지를 줘서
+           신청이 통째로 사라졌다(12/12 7시간 0건). 서버가 최종적으로 못 받았을 때만 같은 본문을 구글 폼 1칸에
+           JSON 으로 넣는다. 서버가 5분마다 읽어 장부에 넣는다(workspace config/signup_fallback.json). */
+        FALLBACK: {
+          kind: 'okb01',
+          url: 'https://docs.google.com/forms/d/e/1FAIpQLSf4_ZMpV-vI_4J4bZ8-lIOfQ2K4aYTeYApdoXEEmJpa11shUQ/formResponse',
+          entry: 'entry.291259896',
+          /* 폴백 성공 화면의 설문 버튼 전용 — 서버 응답이 없을 때만 쓴다(평소엔 서버가 준 주소·칸 이름).
+             설문 폼을 다시 세우면 바뀐다: workspace config/okb01_test.json form.confirm_code_entry·entries.phone 과 맞출 것.
+             틀려도 구글이 모르는 칸을 무시할 뿐 설문은 열린다. */
+          code_entry: 'entry.430973629',
+          phone_entry: 'entry.909002126'
+        },
         T: {
           title: '사전알림 신청',
           sub1: '사전예약이 열리면 가장 먼저 문자로 알려드립니다.',
@@ -94,7 +107,11 @@
       DEFAULT_SOURCE: 'direct',
       DEFAULT_CONTENT: 'none',
       SESSION_KEY: P.SESSION_KEY,
-      TIMEOUT_MS: 4000
+      TIMEOUT_MS: 4000,
+      FALLBACK: P.FALLBACK || null,   // 없는 상품(176 등)은 폴백 없음 — 옛 동작 그대로
+      FALLBACK_TIMEOUT_MS: 8000,
+      /* 서버가 JSON 으로 «받을 수 없는 신청»이라고 답한 것 — 다른 통로로 넣으면 안 된다(지금처럼 오류 문구) */
+      NO_FALLBACK: ['invalid_phone', 'consent_required', 'bad_origin', 'rate_limit', 'concurrent']
     };
     var T = P.T;
     var EV = P.EV;
@@ -108,12 +125,14 @@
     /* 확인 코드 + 휴대폰 번호를 미리 채운 설문 주소 — 신청에서 받은 번호를 또 묻지 않는다.
        ⚠️ 구글 로그인 상태로 «작성 중이던 응답»이 남아 있으면 구글이 초안을 복원하며
           주소의 프리필을 통째로 버린다(2026-09-02 실측). 비로그인 사용자에겐 정상 반영. */
-    function buildSurveyUrl(code, phone) {
+    /* fb(선택) = 폴백 성공 때만 넘기는 CFG.FALLBACK — 상품 설정에 칸 이름이 없으면 그 값으로 채운다 */
+    function buildSurveyUrl(code, phone, fb) {
       var q = [];
       var c = sanitizeCode(code);
-      if (c && CFG.CONFIRM_ENTRY) q.push(CFG.CONFIRM_ENTRY + '=' + encodeURIComponent(c));
+      var ce = CFG.CONFIRM_ENTRY || (fb && fb.code_entry);
+      if (c && ce) q.push(ce + '=' + encodeURIComponent(c));
       var p = String(phone || '').replace(/\D/g, '');
-      var pe = serverPhoneEntry || CFG.PHONE_ENTRY;
+      var pe = serverPhoneEntry || CFG.PHONE_ENTRY || (fb && fb.phone_entry);
       if (pe && p.length >= 10 && p.length <= 11) q.push(pe + '=' + encodeURIComponent(p));
       if (!q.length) return CFG.VIEWFORM_URL;
       return CFG.VIEWFORM_URL + '?usp=pp_url&' + q.join('&');
@@ -239,6 +258,53 @@
             clearTimeout(timer);
             resolve({ ok: false, reason: 'exception' });
           }
+        }
+      });
+    }
+
+    /* 폴백 대상 = 네트워크 오류·시간 초과·JSON 아님·HTTP 5xx·error 코드 없음.
+       서버가 JSON 으로 준 검증 오류(NO_FALLBACK)는 폴백하지 않는다. */
+    function needFallback(result) {
+      if (!result || !result.ok) return true;
+      if (result.status >= 500) return true;
+      var c = result.data && result.data.error;
+      return !(c && CFG.NO_FALLBACK.indexOf(String(c)) !== -1);
+    }
+
+    /* 비상 접수함(구글 폼)으로 원래 신청 본문 + k·ua·page·ts 를 보낸다.
+       no-cors 라 응답은 못 읽는다 — fetch 가 끝나면 true(보냄), 실패·시간 초과면 false(못 보냄). */
+    function sendFallback(payload) {
+      return new Promise(function (resolve) {
+        var settled = false;
+        function done(sent) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(sent);
+        }
+        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = setTimeout(function () {
+          try { if (controller) controller.abort(); } catch (e) {}
+          done(false);
+        }, CFG.FALLBACK_TIMEOUT_MS);
+        try {
+          var fb = {};
+          for (var k in payload) if (payload.hasOwnProperty(k)) fb[k] = payload[k];
+          fb.k = CFG.FALLBACK.kind;
+          fb.ua = navigator.userAgent || '';
+          fb.page = location.href;
+          fb.ts = Date.now();
+          var opts = {
+            method: 'POST',
+            mode: 'no-cors',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: CFG.FALLBACK.entry + '=' + encodeURIComponent(JSON.stringify(fb))
+          };
+          if (controller) opts.signal = controller.signal;
+          fetch(CFG.FALLBACK.url, opts).then(function () { done(true); }, function () { done(false); });
+        } catch (e) {
+          done(false);
         }
       });
     }
@@ -545,6 +611,15 @@
         if (!(result.ok && result.data && result.data.ok) && attempt < 2) {
           setTimeout(send, 800); return;
         }
+        /* 재시도까지 끝나고도 서버가 못 받았으면 비상 접수함으로(폴백 켠 상품만). 보내는 동안 버튼은 잠근 채. */
+        if (!(result.ok && result.data && result.data.ok) && CFG.FALLBACK && needFallback(result)) {
+          sendFallback(payload).then(function (sent) { finish(result, sent); });
+          return;
+        }
+        finish(result, false);
+      });
+      }
+      function finish(result, viaFallback) {
         inFlight = false;
         e.submitBtn.disabled = false;
         e.submitBtn.style.opacity = '1';
@@ -553,19 +628,30 @@
         if (result.data && result.data.phone_entry && /^entry\.\d+$/.test(String(result.data.phone_entry))) {
           serverPhoneEntry = String(result.data.phone_entry);
         }
-        if (result.ok && result.data && result.data.ok) {
-          var surveyUrl = withPhone(result.data.survey_url || buildSurveyUrl(code, rawPhone), rawPhone);
+        if ((result.ok && result.data && result.data.ok) || viaFallback) {
+          /* 폴백으로 받았으면 서버 응답이 없을 수 있다 — 설문 주소는 FALLBACK 의 칸 이름으로 확인 코드·번호를 채워 만든다 */
+          var surveyUrl = withPhone((result.data && result.data.survey_url) ||
+            buildSurveyUrl(code, rawPhone, viaFallback ? CFG.FALLBACK : null), rawPhone);
           /* ⛔ 「N번째로 신청되셨습니다」는 화면에 띄우지 않는다 —
              «순번 예약을 한 것»으로 오해한다(대표 지시 2026-09-03).
              서버 응답의 seq 는 그대로 받고 장부에도 남으니 집계는 영향 없다. */
           fireFbLead(ctaLocation, code);
-          fireGtag(EV + '_pdp_signup_submit', {
+          var gtagParams = {
             utm_source: utm.source, utm_content: utm.content, cta_location: ctaLocation, code: code
-          });
-          pushDL(EV + '_pdp_signup_submit', {
+          };
+          var dlParams = {
             utm_source: utm.source, utm_content: utm.content, cta_location: ctaLocation, code: code,
             dup: false   /* 서버가 더는 알려주지 않는다(번호 조회 통로 차단) */
-          });
+          };
+          if (viaFallback) { gtagParams.fallback = true; dlParams.fallback = true; }
+          fireGtag(EV + '_pdp_signup_submit', gtagParams);
+          pushDL(EV + '_pdp_signup_submit', dlParams);
+          if (viaFallback) {
+            fireGtag(EV + '_pdp_signup_fallback', {
+              reason: result.reason || ('http_' + (result.status || '')) + ((result.data && result.data.error) ? '_' + String(result.data.error).slice(0, 30) : ''),
+              cta_location: ctaLocation, code: code
+            });
+          }
           e.formPanel.style.display = 'none';
           e.successPanel.style.display = 'block';
           e.surveyBtn.onclick = function () {
@@ -600,7 +686,6 @@
             alt.href = fallbackUrl; alt.target = '_blank'; alt.rel = 'noopener';
           } catch (err) {}
         }
-      });
       }
       send();
     }
