@@ -1365,7 +1365,7 @@ function FJP_INAPP() {
           vis[u] = now;
           var p = {}; p[idxKey] = idx; p[labelKey] = labMap[u] || (TAG + 'idx_' + idx);
           if (en.isIntersecting && idx > (MX[idxKey] || 0)) MX[idxKey] = idx;
-          if (en.isIntersecting && !seen[u]) { seen[u] = 1; ev(viewSuffix, p); }
+          if (en.isIntersecting && !seen[u]) { seen[u] = 1; ev(viewSuffix, p); if (idxKey === 'img_idx') IMG_SEEN.push(p); }
           if (prev === 0 && now > 0 && !dwelled[u] && !timer[u]) {
             timer[u] = setTimeout((function (k, pp) {
               return function () { if (!dwelled[k]) { dwelled[k] = 1; ev(dwellSuffix, pp); } };
@@ -1384,6 +1384,15 @@ function FJP_INAPP() {
         }
       };
     }
+
+    /* 본 그림 → 구매·예약 버튼 연결(2026-12-19 대표 «그림마다 무엇을 보고 눌렀나»).
+       버튼을 실제로 누른 순간, 그때까지 본 그림마다 img_buy / img_cta 1회(다시 누르면 그 사이 새로 본 그림만). */
+    var IMG_SEEN = [], IMG_SENT = { buy: 0, cta: 0 };
+    function imgFlush(kind) {
+      for (var i = IMG_SENT[kind]; i < IMG_SEEN.length; i++) ev('img_' + kind, IMG_SEEN[i]);
+      IMG_SENT[kind] = IMG_SEEN.length;
+    }
+    var CTA_TXT = /予約|申し?込|事前|通知を受け|応援購入|LINEで|友だち追加|pre-?order|notify/i;
 
     var imgLayer = makeLayer('img_view', 'img_dwell', 'img_idx', 'img_label');
     var secLayer = makeLayer('sec_view', 'sec_dwell', 'sec_idx', 'sec_label');
@@ -1573,6 +1582,8 @@ function FJP_INAPP() {
           if (el.classList && el.classList.contains(tk)) { ev('tab_' + TABLI[tk], ctx); break; }
         }
         if (kind) ev('cta_click_all', Object.assign({ cta_kind: kind, click_text: text, latency_ms: lat }, ctx));
+        if (kind) imgFlush('buy');
+        else if (CTA_TXT.test(text || '') || /line\.me\//i.test(href)) imgFlush('cta');
       } catch (err) {}
 
       ev('click', Object.assign({ click_text: text, click_url: href, click_id: id, click_label: lab }, ctx));
