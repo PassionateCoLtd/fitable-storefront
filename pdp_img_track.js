@@ -9,15 +9,18 @@
    사이트(도메인)별 GA4 는 SITES 표. 표에 없는 도메인이면 아무 일도 안 한다. 롤백 = ScriptTag DELETE. */
 (function () {
   var SITES = {
-    'fitablekorea.com': 'G-V7D156FCFX'
+    'fitablekorea.com': 'G-V7D156FCFX',   // 한국 카페24(shop1) — ScriptTag
+    'fitabletw.com': 'G-FSLXLCM0FT'       // 대만 워드프레스(우커머스) — fitable-tw-tracking 플러그인이 상품 페이지에만 불러옴
   };
   var host = location.hostname.replace(/^(www|m)\./, '');
   var GA = SITES[host];
   if (!GA) return;
-  // 상품번호: 쿼리(?product_no=) 우선, 없으면 SEO 경로(/product/<슬러그>/<no>/)
+  // 상품번호: 쿼리(?product_no=) 우선, 없으면 SEO 경로(/product/<슬러그>/<no>/), 없으면 postid-N
   var mm = location.search.match(/[?&]product_no=(\d+)/) ||
            location.pathname.match(/\/product\/[^\/]+\/(\d+)(?:\/|$)/);
   var pno = mm && mm[1];
+  // 우커머스(대만)는 주소에 번호가 없다 → 본문 class «postid-N»
+  if (!pno) { var pc = (document.body && document.body.className || '').match(/(?:^|\s)postid-(\d+)/); pno = pc && pc[1]; }
   if (!pno) return;
   if (window.__pdpimg === pno) return; window.__pdpimg = pno;
   if (!('IntersectionObserver' in window)) return;
@@ -62,7 +65,7 @@
       if (tick || !vis.length) return; tick = true;
       requestAnimationFrame(function () { tick = false; for (var i = 0; i < vis.length; i++) check(vis[i]); });
     }, { passive: true });
-    // 대상 = 상세 본문 안 그림·영상(카페24 #prdDetail). 상단 대표사진·추천상품은 빼서 «본문 그림»만 센다.
+    // 대상 = 상세 본문 안 그림·영상(카페24·대만 테마 모두 #prdDetail). 상단 대표사진·추천상품은 빼서 «본문 그림»만 센다.
     var ROOTS = '#prdDetail,#prdDetailContentLazy,.xans-product-detaildesign~.cont,.detailArea .cont';
     var scan = function () {
       var roots = document.querySelectorAll(ROOTS);
