@@ -33,6 +33,75 @@
   }
 
   try {
+    // 본문 노출만 측정. 기존 view/dwell/deep 이벤트와 독립. 시간을 보낼 때마다 구간을 닫는다.
+    function growthMeter(send) {
+      var visible = [], sent = {}, frame = false, active = !document.hidden;
+      function measure(el) {
+        var r = el.getBoundingClientRect(), h = window.innerHeight, w = window.innerWidth;
+        if (!active || document.hidden || !document.documentElement.contains(el) ||
+            r.width < 40 || r.height < 40 || r.right <= 0 || r.left >= w) return 0;
+        var pixels = Math.min(h, r.bottom) - Math.max(0, r.top);
+        return pixels >= Math.min(r.height, h) / 2 ? pixels * (Math.min(w,r.right)-Math.max(0,r.left)) : 0;
+      }
+      function check(el) {
+        var m = el.__fitMeter, now = performance.now(), area = measure(el);
+        if (area && m.start == null) {
+          m.start = now;
+          if (m.above && !m.back) { m.back = true; send('back', m, 0); }
+          m.above = false;
+        } else if (!area && m.start != null) {
+          var ms = Math.min(300000, Math.round(now - m.start));
+          m.start = null;
+          if (ms > 0) send('time', m, ms);
+        }
+        if (active && m.start == null && m.ever && el.getBoundingClientRect().bottom <= 0) m.above = true;
+        if (area) m.ever = true;
+        return area;
+      }
+      function refresh() { frame = false; visible.forEach(check); }
+      function queue() {
+        if (visible.length && !frame) { frame = true; requestAnimationFrame(refresh); }
+      }
+      var watch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var el = entry.target, i = visible.indexOf(el);
+          if (entry.isIntersecting && i < 0) visible.push(el);
+          if (!entry.isIntersecting && i >= 0) visible.splice(i, 1);
+          check(el);
+        });
+      }, {threshold: [0, 0.5, 1]});
+      window.addEventListener('scroll', queue, {passive:true});
+      window.addEventListener('resize', queue);
+      function change(on) { active = on; refresh(); }
+      document.addEventListener('visibilitychange', function () { change(!document.hidden); });
+      window.addEventListener('pagehide', function () { change(false); });
+      window.addEventListener('pageshow', function () { change(!document.hidden); });
+      send('start', null, 0);
+      return {
+        add: function (el, key, idx) {
+          if (el.__fitMeter || !key) return;
+          el.__fitMeter = {key:key, idx:idx};
+          watch.observe(el);
+        },
+        click: function (kind) {
+          if (sent[kind]) return;
+          var best = null, max = 0;
+          visible.forEach(function (el) {
+            var area = measure(el);
+            if (area > max) { best = el.__fitMeter; max = area; }
+          });
+          sent[kind] = true;
+          send(kind + '_here', best, 0);
+        }
+      };
+    }
+    var meter = growthMeter(function (type, m, ms) {
+      try {
+        if (typeof gtag === 'function') gtag('event', 'pdp_img_' + type, {
+          send_to:GA, transport_type:'beacon', product_no:pno, pdp_img:m ? m.key : '~outside~', latency_ms:ms
+        });
+      } catch (e) {}
+    });
     var seen = {}, dw = {}, order = [], sentAt = { buy: 0, cta: 0 }, vis = [], elOf = {};
     var VH = function () { return window.innerHeight || document.documentElement.clientHeight || 760; };
     var keyOf = function (el) {
@@ -74,7 +143,7 @@
         for (var i = 0; i < els.length; i++) {
           var el = els[i]; if (el.__pimObs) continue;
           var k = keyOf(el); if (!k) continue;
-          el.__pimKey = k; el.__pimObs = 1; io.observe(el);
+          el.__pimKey = k; el.__pimObs = 1; io.observe(el); meter.add(el,k,0);
         }
       }
     };
@@ -102,7 +171,12 @@
     document.addEventListener('click', function (e) {
       if (!e.isTrusted) return;
       var t = e.target && e.target.closest ? e.target : null; if (!t) return;
-      if (t.closest(BUY)) { flush('buy'); return; }
+      var purchase = t.closest(BUY + ',.single_add_to_cart_button,.buy_now_button,.buy-now-button,[name="add-to-cart"]');
+      if (purchase) {
+        var cart = purchase.matches('#actionCart,#actionCartClone,a.cart_btn,.single_add_to_cart_button,[name="add-to-cart"]');
+        meter.click(cart ? 'cart' : 'buy');
+        flush('buy'); return;
+      }
       var b = t.closest('a,button,input[type=submit],[role=button]'); if (!b) return;
       var txt = (b.innerText || b.value || b.getAttribute('aria-label') || '').slice(0, 80);
       if (b.matches(CTA_SEL) || CTA_TXT.test(txt)) flush('cta');

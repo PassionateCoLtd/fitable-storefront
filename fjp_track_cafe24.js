@@ -1389,6 +1389,71 @@ function FJP_INAPP() {
     /* 본 그림 → 구매·예약 버튼 연결(2026-12-19 대표 «그림마다 무엇을 보고 눌렀나»).
        버튼을 실제로 누른 순간, 그때까지 본 그림마다 img_buy / img_cta 1회(다시 누르면 그 사이 새로 본 그림만). */
     /* 12/20: 본 그림마다 보내면 gtag 20건 묶음 때문에 결제로 넘어가며 21번째부터 유실 → 가장 아래 본 그림 1건만(img_buy_deep/img_cta_deep), 페이지당 1회. */
+    // 본문 노출만 측정. 기존 view/dwell/deep 이벤트와 독립. 시간을 보낼 때마다 구간을 닫는다.
+    function growthMeter(send) {
+      var visible = [], sent = {}, frame = false, active = !document.hidden;
+      function measure(el) {
+        var r = el.getBoundingClientRect(), h = window.innerHeight, w = window.innerWidth;
+        if (!active || document.hidden || !document.documentElement.contains(el) ||
+            r.width < 40 || r.height < 40 || r.right <= 0 || r.left >= w) return 0;
+        var pixels = Math.min(h, r.bottom) - Math.max(0, r.top);
+        return pixels >= Math.min(r.height, h) / 2 ? pixels * (Math.min(w,r.right)-Math.max(0,r.left)) : 0;
+      }
+      function check(el) {
+        var m = el.__fitMeter, now = performance.now(), area = measure(el);
+        if (area && m.start == null) {
+          m.start = now;
+          if (m.above && !m.back) { m.back = true; send('back', m, 0); }
+          m.above = false;
+        } else if (!area && m.start != null) {
+          var ms = Math.min(300000, Math.round(now - m.start));
+          m.start = null;
+          if (ms > 0) send('time', m, ms);
+        }
+        if (active && m.start == null && m.ever && el.getBoundingClientRect().bottom <= 0) m.above = true;
+        if (area) m.ever = true;
+        return area;
+      }
+      function refresh() { frame = false; visible.forEach(check); }
+      function queue() {
+        if (visible.length && !frame) { frame = true; requestAnimationFrame(refresh); }
+      }
+      var watch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var el = entry.target, i = visible.indexOf(el);
+          if (entry.isIntersecting && i < 0) visible.push(el);
+          if (!entry.isIntersecting && i >= 0) visible.splice(i, 1);
+          check(el);
+        });
+      }, {threshold: [0, 0.5, 1]});
+      window.addEventListener('scroll', queue, {passive:true});
+      window.addEventListener('resize', queue);
+      function change(on) { active = on; refresh(); }
+      document.addEventListener('visibilitychange', function () { change(!document.hidden); });
+      window.addEventListener('pagehide', function () { change(false); });
+      window.addEventListener('pageshow', function () { change(!document.hidden); });
+      send('start', null, 0);
+      return {
+        add: function (el, key, idx) {
+          if (el.__fitMeter || !key) return;
+          el.__fitMeter = {key:key, idx:idx};
+          watch.observe(el);
+        },
+        click: function (kind) {
+          if (sent[kind]) return;
+          var best = null, max = 0;
+          visible.forEach(function (el) {
+            var area = measure(el);
+            if (area > max) { best = el.__fitMeter; max = area; }
+          });
+          sent[kind] = true;
+          send(kind + '_here', best, 0);
+        }
+      };
+    }
+    var imgMeter = 'IntersectionObserver' in window ? growthMeter(function (type, m, ms) {
+      ev('img_' + type, {img_idx:m ? m.idx : 0, img_label:m ? m.key : '~outside~', latency_ms:ms});
+    }) : null;
     var IMG_SEEN = [], IMG_SENT = { buy: 0, cta: 0 };
     function imgFlush(kind) {
       if (IMG_SENT[kind] || !IMG_SEEN.length) return;
@@ -1448,6 +1513,7 @@ function FJP_INAPP() {
         for (var i = 0; i < imgs.length; i++) {
           if ((imgs[i].offsetWidth || 0) < 40) continue;      /* 아이콘·1px 추적픽셀 제외 */
           imgLayer.observe(imgs[i], labelOf(imgs[i]));
+          if (imgMeter) imgMeter.add(imgs[i], imgs[i].__fjp_img_label, imgs[i].__fjp_img_idx);
         }
         var secs = sections();
         for (var j = 0; j < secs.length; j++) secLayer.observe(secs[j], (TAG + (secs[j].id || ('sec_' + (j + 1)))).slice(0, 60));
@@ -1586,7 +1652,7 @@ function FJP_INAPP() {
           if (el.classList && el.classList.contains(tk)) { ev('tab_' + TABLI[tk], ctx); break; }
         }
         if (kind) ev('cta_click_all', Object.assign({ cta_kind: kind, click_text: text, latency_ms: lat }, ctx));
-        if (kind) imgFlush('buy');
+        if (kind) { if (imgMeter && e.isTrusted) imgMeter.click(kind); imgFlush('buy'); }
         else if (CTA_TXT.test(text || '') || /line\.me\/|lin\.ee\//i.test(href)) imgFlush('cta');
       } catch (err) {}
 
