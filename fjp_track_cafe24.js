@@ -43,7 +43,8 @@ var FJP_IS_PDP = (function () {
   try {
     var p = location.pathname;
     if (/^\/board\//.test(p)) return false;
-    return /^\/product\/(detail\.html|[^\/]+\/\d+(\/|$))/.test(p);
+    /* detail2.html = 사전예약 랜딩 틀(197 WRISTBELL Makuake 先行案内). 빠져 있어 12월 사전예약 그림 기록이 끊겼다(2026-12-20). */
+    return /^\/product\/(detail\d*\.html|[^\/]+\/\d+(\/|$))/.test(p);
   } catch (e) { return false; }
 })();
 
