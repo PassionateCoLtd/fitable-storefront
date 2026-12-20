@@ -1583,11 +1583,21 @@ function FJP_INAPP() {
         }
         if (kind) ev('cta_click_all', Object.assign({ cta_kind: kind, click_text: text, latency_ms: lat }, ctx));
         if (kind) imgFlush('buy');
-        else if (CTA_TXT.test(text || '') || /line\.me\//i.test(href)) imgFlush('cta');
+        else if (CTA_TXT.test(text || '') || /line\.me\/|lin\.ee\//i.test(href)) imgFlush('cta');
       } catch (err) {}
 
       ev('click', Object.assign({ click_text: text, click_url: href, click_id: id, click_label: lab }, ctx));
       try { rageCheck(e, ctx); } catch (e2) {}
+    }, true);
+
+    /* 사전예약 메일 신청 제출(2026-12-20 대표 «일본도 한국처럼 사전예약 페이지»).
+       197 신청 버튼 «先行案内を受け取る»는 CTA_TXT 에 안 걸렸다. 입력 검사를 통과해 실제 제출된 때만 센다
+       (화면만 내려 주는 떠 있는 버튼은 세지 않음). imgFlush 는 새로 본 그림만 보내므로 클릭과 겹쳐도 중복 없음. */
+    document.addEventListener('submit', function (e) {
+      try {
+        var f = e.target;
+        if (e.isTrusted && f && f.querySelector && f.querySelector('input[type="email"]')) imgFlush('cta');
+      } catch (err) {}
     }, true);
 
     /* 옵션 선택 — 사람이 고른 것만(스크립트 자동선택 제외) */
