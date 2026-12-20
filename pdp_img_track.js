@@ -3,7 +3,7 @@
    이벤트(GA4, 익명) — 매개변수 product_no(상품번호)·pdp_img(그림 주소 끝 두 칸, 예 ver260529/1-1b.png)
      pdp_img_view  = 그림의 절반(긴 그림은 화면의 절반) 이상이 보임 · 그림당 1회
      pdp_img_dwell = 그 상태로 3초+ · 그림당 1회
-     pdp_img_buy   = 구매·장바구니 버튼을 실제로 누른 순간, 그때까지 본 그림마다 1회
+     pdp_img_buy_deep = 구매·장바구니 버튼을 누른 순간 가장 아래까지 본 그림 1건(페이지당 1회, 12/20~; 그 전 pdp_img_buy 는 20건 넘으면 유실)
      pdp_img_cta   = 사전예약·알림·신청 버튼(또는 신청 양식 제출)을 누른 순간, 그때까지 본 그림마다 1회
    ⚠ 버튼 누름 기준(옵션 미선택 클릭 포함). 누르자마자 페이지가 넘어가면 일부 유실될 수 있음.
    사이트(도메인)별 GA4 는 SITES 표. 표에 없는 도메인이면 아무 일도 안 한다. 롤백 = ScriptTag DELETE. */
@@ -33,7 +33,7 @@
   }
 
   try {
-    var seen = {}, dw = {}, order = [], sentAt = { buy: 0, cta: 0 }, vis = [];
+    var seen = {}, dw = {}, order = [], sentAt = { buy: 0, cta: 0 }, vis = [], elOf = {};
     var VH = function () { return window.innerHeight || document.documentElement.clientHeight || 760; };
     var keyOf = function (el) {
       var s = (el.getAttribute && el.getAttribute('ec-data-src')) || el.currentSrc || el.src || '';
@@ -47,7 +47,7 @@
       var r = el.getBoundingClientRect(), h = r.height || 0, vh = VH();
       var visH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
       if (h >= 40 && visH >= 0.5 * Math.min(h, vh)) {
-        if (!seen[k]) { seen[k] = 1; order.push(k); ev('pdp_img_view', k); }
+        if (!seen[k]) { seen[k] = 1; order.push(k); elOf[k] = el; ev('pdp_img_view', k); }
         if (!dw[k] && !el.__pimTm) {
           el.__pimTm = setTimeout(function () { el.__pimTm = null; if (!dw[k]) { dw[k] = 1; ev('pdp_img_dwell', k); } }, 3000);
         }
@@ -83,10 +83,18 @@
     mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'ec-data-src'] });
     setTimeout(function () { try { mo.disconnect(); scan(); } catch (e) {} }, 30000);
 
-    // 전환 행동: 그때까지 본 그림마다 1회(다시 누르면 그 사이 새로 본 그림만 더)
+    // 전환 행동: 누른 순간 «가장 아래까지 본 그림» 1건만(pdp_img_buy_deep / pdp_img_cta_deep), 페이지당 한 번.
+    // 예전엔 본 그림마다 1건씩 보냈는데 gtag 가 20건씩 묶어 보내 결제 화면으로 넘어가면 21번째부터 사라졌다
+    // (2026-12-20 대표 «126 구매가 18번까지밖에 없음»). 대시보드는 «이 그림 이상 내려가 본 뒤 누른 사람»으로 누적해 센다.
     var flush = function (kind) {
-      for (var i = sentAt[kind]; i < order.length; i++) ev('pdp_img_' + kind, order[i]);
-      sentAt[kind] = order.length;
+      if (sentAt[kind] || !order.length) return;
+      var best = null, bt = -1, y = window.pageYOffset || 0;
+      for (var i = 0; i < order.length; i++) {
+        var e = elOf[order[i]]; if (!e) continue;
+        var t = e.getBoundingClientRect().top + y;
+        if (t > bt) { bt = t; best = order[i]; }
+      }
+      if (best) { ev('pdp_img_' + kind + '_deep', best); sentAt[kind] = 1; }
     };
     var BUY = '#actionBuy,#actionBuyClone,#actionBuyCloneFixed,#action_buy_btn,.now_buy,a.buy_btn,#actionCart,#actionCartClone,a.cart_btn';
     var CTA_SEL = '[data-cta],[id*="cta"],[class*="cta"],#wpb-submit-btn,[data-okb-kakao]';

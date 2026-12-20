@@ -1388,10 +1388,13 @@ function FJP_INAPP() {
 
     /* 본 그림 → 구매·예약 버튼 연결(2026-12-19 대표 «그림마다 무엇을 보고 눌렀나»).
        버튼을 실제로 누른 순간, 그때까지 본 그림마다 img_buy / img_cta 1회(다시 누르면 그 사이 새로 본 그림만). */
+    /* 12/20: 본 그림마다 보내면 gtag 20건 묶음 때문에 결제로 넘어가며 21번째부터 유실 → 가장 아래 본 그림 1건만(img_buy_deep/img_cta_deep), 페이지당 1회. */
     var IMG_SEEN = [], IMG_SENT = { buy: 0, cta: 0 };
     function imgFlush(kind) {
-      for (var i = IMG_SENT[kind]; i < IMG_SEEN.length; i++) ev('img_' + kind, IMG_SEEN[i]);
-      IMG_SENT[kind] = IMG_SEEN.length;
+      if (IMG_SENT[kind] || !IMG_SEEN.length) return;
+      var best = IMG_SEEN[0];
+      for (var i = 1; i < IMG_SEEN.length; i++) if ((IMG_SEEN[i].img_idx || 0) > (best.img_idx || 0)) best = IMG_SEEN[i];
+      ev('img_' + kind + '_deep', best); IMG_SENT[kind] = 1;
     }
     var CTA_TXT = /予約|申し?込|事前|通知を受け|応援購入|LINEで|友だち追加|pre-?order|notify/i;
 
@@ -1593,7 +1596,7 @@ function FJP_INAPP() {
 
     /* 사전예약 메일 신청 제출(2026-12-20 대표 «일본도 한국처럼 사전예약 페이지»).
        197 신청 버튼 «先行案内を受け取る»는 CTA_TXT 에 안 걸렸다. 입력 검사를 통과해 실제 제출된 때만 센다
-       (화면만 내려 주는 떠 있는 버튼은 세지 않음). imgFlush 는 새로 본 그림만 보내므로 클릭과 겹쳐도 중복 없음. */
+       (화면만 내려 주는 떠 있는 버튼은 세지 않음). imgFlush 는 페이지당 1회라 클릭과 겹쳐도 중복 없음. */
     document.addEventListener('submit', function (e) {
       try {
         var f = e.target;
