@@ -1806,3 +1806,166 @@ function FJP_INAPP() {
     setTimeout(go, 3000);                    /* 카페24 전역이 늦게 채워지는 화면 대비 */
   } catch (e) {}
 })();
+
+
+/* ══════════════ 모듈 H — 홈 WRISTBELL(197) 카드 실제 노출·클릭·홈 경유 표식 (2026-12-22) ══════════════
+   일본몰 홈(/, /index.html) 메인 상품 칸(.main_featured)에 WRISTBELL(197)을 배치하면서 추가.
+   1) 실제 화면 노출(IntersectionObserver, 250ms 이상 보임) → jp01_pdp_home_card_view (페이지당 1회)
+   2) 카드 클릭 → jp01_pdp_home_card_click (페이지당 1회) + sessionStorage·30분 쿠키에 홈 경유 표식
+      (URL 에 utm_source 를 붙이지 않으므로 GA4 기존 유입 세션을 깨지 않는다.)
+   3) GTM 기존 태그 20(CE - jp01_pdp)과 기존 GA4 맞춤 측정기준(product_no·sec_label·click_label·click_url·latency_ms)을
+      그대로 쓰므로 새 태그·맞춤 측정기준 없이 바로 수집된다. */
+(function () {
+  'use strict';
+  try {
+    if (!FJP_C24_OK) return;
+    if (window.__fjpHomeCard197) return; window.__fjpHomeCard197 = 1;
+    var p = location.pathname || '/';
+    if (p !== '/' && !/^\/index\.html$/i.test(p)) return;
+
+    var T0 = Date.now();
+    var PARAM_KEYS = ['img_idx', 'img_label', 'sec_idx', 'sec_label', 'pdp_screen',
+                      'click_text', 'click_url', 'click_id', 'click_label',
+                      'vid_idx', 'vid_label', 'vid_pct',
+                      'exit_max_sec', 'exit_max_img', 'exit_max_screen',
+                      'exit_scroll_pct', 'exit_dwell_ms', 'exit_reason',
+                      'latency_ms', 'cta_kind', 'rage_count', 'product_no'];
+
+    function is197Link(a) {
+      try {
+        var h = (a && a.getAttribute && a.getAttribute('href')) || '';
+        if (!h) return false;
+        return /^(?:https?:\/\/[^\/]+)?\/product\/detail\d*\.html\?(?:[^#]*&)?product_no=197(?:[&#]|$)/i.test(h) ||
+               /^(?:https?:\/\/[^\/]+)?\/product\/(?!list\d*\.html|search\.html|detail\d*\.html)[^\/?#]+\/197(?:[\/?#]|$)/i.test(h);
+      } catch (e) { return false; }
+    }
+
+    function slotOf(a) {
+      try {
+        if (a && a.closest && a.closest('.main_featured, .product-card')) {
+          return { sec: 'main_featured', label: 'home_card_197' };
+        }
+      } catch (e) {}
+      return { sec: 'home_other', label: 'home_link_197' };
+    }
+
+    function pushEv(suffix, params) {
+      try {
+        var base = {};
+        for (var i = 0; i < PARAM_KEYS.length; i++) base[PARAM_KEYS[i]] = undefined;
+        base.product_no = '197';
+        var out = Object.assign(base, { event: 'jp01_pdp_' + suffix }, params || {});
+        if (out.click_url) out.click_url = FJP_PII.url(out.click_url);
+        if (out.click_text) out.click_text = FJP_PII.text(out.click_text);
+        if (out.click_label) out.click_label = FJP_PII.text(out.click_label);
+        if (out.sec_label) out.sec_label = FJP_PII.text(out.sec_label);
+        (window.dataLayer = window.dataLayer || []).push(out);
+      } catch (e) {}
+    }
+
+    function setOnsiteMark(sl) {
+      try {
+        var payload = JSON.stringify({
+          src: 'onsite',
+          med: 'home_card',
+          cmp: 'jp_home_main_featured',
+          cnt: sl.label,
+          ts: Date.now()
+        });
+        try { sessionStorage.setItem('fit_wb197_onsite', payload); } catch (e) {}
+        var dom = /(^|\.)fitablejp\.com$/i.test(location.hostname || '') ? '; domain=.fitablejp.com' : '';
+        document.cookie = 'fit_wb197_onsite=' + encodeURIComponent(sl.label) + '; path=/; max-age=1800; SameSite=Lax' + dom;
+      } catch (e) {}
+    }
+
+    /* 실제 화면 노출 감지 — 스마트배너가 늦게 그려 넣으므로 MutationObserver + 짧은 재조회로 붙인다 */
+    var viewed = {}, timers = {}, observed = [];
+    var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        try {
+          var el = entry.target;
+          var sl = slotOf(el);
+          if (viewed[sl.label]) return;
+          var vh = window.innerHeight || 600;
+          var enough = entry.isIntersecting && (
+            entry.intersectionRatio >= 0.35 ||
+            (entry.intersectionRect && entry.intersectionRect.height >= Math.min(200, vh * 0.45))
+          );
+          if (enough) {
+            if (!timers[sl.label]) {
+              timers[sl.label] = setTimeout(function () {
+                delete timers[sl.label];
+                if (viewed[sl.label]) return;
+                viewed[sl.label] = 1;
+                pushEv('home_card_view', {
+                  sec_label: sl.sec,
+                  click_label: sl.label,
+                  click_url: el.getAttribute('href') || '/product/detail.html?product_no=197',
+                  latency_ms: Math.round(Date.now() - T0)
+                });
+                try { io.unobserve(el); } catch (e) {}
+              }, 250);
+            }
+          } else if (timers[sl.label]) {
+            clearTimeout(timers[sl.label]);
+            delete timers[sl.label];
+          }
+        } catch (e) {}
+      });
+    }, { threshold: [0.25, 0.35, 0.5] }) : null;
+
+    var mo = null;
+    function scan() {
+      try {
+        var foundFeatured = false;
+        var links = document.querySelectorAll('a[href]');
+        for (var i = 0; i < links.length; i++) {
+          var a = links[i];
+          if (!is197Link(a)) continue;
+          var sl = slotOf(a);
+          if (sl.sec === 'main_featured') foundFeatured = true;
+          if (io && observed.indexOf(a) === -1) {
+            observed.push(a);
+            io.observe(a);
+          }
+        }
+        if (foundFeatured && mo) {
+          mo.disconnect();
+          mo = null;
+        }
+      } catch (e) {}
+    }
+
+    scan();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan);
+    if ('MutationObserver' in window) {
+      try {
+        mo = new MutationObserver(scan);
+        mo.observe(document.documentElement || document.body, { childList: true, subtree: true });
+        setTimeout(function () { if (mo) { mo.disconnect(); mo = null; } }, 15000);
+      } catch (e) {}
+    }
+    setTimeout(scan, 1200);
+    setTimeout(scan, 3500);
+
+    var clicked = {};
+    document.addEventListener('click', function (e) {
+      try {
+        if (!e.isTrusted) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (!a || !is197Link(a)) return;
+        var sl = slotOf(a);
+        setOnsiteMark(sl);
+        if (clicked[sl.label]) return;
+        clicked[sl.label] = 1;
+        pushEv('home_card_click', {
+          sec_label: sl.sec,
+          click_label: sl.label,
+          click_url: a.getAttribute('href') || '/product/detail.html?product_no=197',
+          latency_ms: Math.round(Date.now() - T0)
+        });
+      } catch (err) {}
+    }, true);
+  } catch (e) {}
+})();
