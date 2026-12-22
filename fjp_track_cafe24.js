@@ -1336,6 +1336,15 @@ function FJP_INAPP() {
     ev('view');
 
     function root() { return document.getElementById('prdDetail') || document.getElementById('contents') || document.body; }
+    /* 일본 상단 설치·구매 전 안내 영역(simple_description: .simple_desc_css / #fjp6-purchase / #fjc-check)도 함께 관찰(2026-12-22 대표) */
+    function topRoots() {
+      try {
+        var r = root();
+        return [].slice.call(document.querySelectorAll('.simple_desc_css, #fjp6-purchase, #fjc-check')).filter(function (el) {
+          return !(r && r !== document.body && r.contains(el));
+        });
+      } catch (e) { return []; }
+    }
 
     /* 라벨: alt(9/6 에 80개 심어둠) → 파일명 → 조상 id */
     function labelOf(el) {
@@ -1509,16 +1518,21 @@ function FJP_INAPP() {
     function scan() {
       try {
         var r = root();
-        var imgs = r.getElementsByTagName('img');
-        for (var i = 0; i < imgs.length; i++) {
-          if ((imgs[i].offsetWidth || 0) < 40) continue;      /* 아이콘·1px 추적픽셀 제외 */
-          imgLayer.observe(imgs[i], labelOf(imgs[i]));
-          if (imgMeter) imgMeter.add(imgs[i], imgs[i].__fjp_img_label, imgs[i].__fjp_img_idx);
+        var scopes = topRoots().concat([r]);
+        for (var si = 0; si < scopes.length; si++) {
+          var sc = scopes[si];
+          if (!sc || !sc.getElementsByTagName) continue;
+          var imgs = sc.getElementsByTagName('img');
+          for (var i = 0; i < imgs.length; i++) {
+            if ((imgs[i].offsetWidth || 0) < 40) continue;      /* 아이콘·숨긴 중복 영역·1px 추적픽셀 제외 */
+            imgLayer.observe(imgs[i], labelOf(imgs[i]));
+            if (imgMeter) imgMeter.add(imgs[i], imgs[i].__fjp_img_label, imgs[i].__fjp_img_idx);
+          }
+          var vids = sc.getElementsByTagName('video');
+          for (var k = 0; k < vids.length; k++) attachVideo(vids[k]);
         }
         var secs = sections();
         for (var j = 0; j < secs.length; j++) secLayer.observe(secs[j], (TAG + (secs[j].id || ('sec_' + (j + 1)))).slice(0, 60));
-        var vids = r.getElementsByTagName('video');
-        for (var k = 0; k < vids.length; k++) attachVideo(vids[k]);
       } catch (e) {}
     }
 

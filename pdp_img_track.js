@@ -113,9 +113,9 @@
     };
     var check = function (el) {
       var k = el.__pimKey; if (!k) return;
-      var r = el.getBoundingClientRect(), h = r.height || 0, vh = VH();
+      var r = el.getBoundingClientRect(), h = r.height || 0, w = r.width || 0, vh = VH();
       var visH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
-      if (h >= 40 && visH >= 0.5 * Math.min(h, vh)) {
+      if (h >= 40 && w >= 40 && visH >= 0.5 * Math.min(h, vh)) {
         if (!seen[k]) { seen[k] = 1; order.push(k); elOf[k] = el; ev('pdp_img_view', k); }
         if (!dw[k] && !el.__pimTm) {
           el.__pimTm = setTimeout(function () { el.__pimTm = null; if (!dw[k]) { dw[k] = 1; ev('pdp_img_dwell', k); } }, 3000);
@@ -134,8 +134,8 @@
       if (tick || !vis.length) return; tick = true;
       requestAnimationFrame(function () { tick = false; for (var i = 0; i < vis.length; i++) check(vis[i]); });
     }, { passive: true });
-    // 대상 = 상세 본문 안 그림·영상(카페24·대만 테마 모두 #prdDetail). 상단 대표사진·추천상품은 빼서 «본문 그림»만 센다.
-    var ROOTS = '#prdDetail,#prdDetailContentLazy,.xans-product-detaildesign~.cont,.detailArea .cont';
+    // 대상 = 상단 설치·요약 영역(simple_desc_css / short-description) + 상세 본문(#prdDetail). 상단 대표사진·추천상품은 제외(2026-12-22 대표).
+    var ROOTS = '.simple_desc_css,#fjp6-purchase,#fjc-check,.woocommerce-product-details__short-description,#prdDetail,#prdDetailContentLazy,.xans-product-detaildesign~.cont,.detailArea .cont';
     var scan = function () {
       var roots = document.querySelectorAll(ROOTS);
       for (var j = 0; j < roots.length; j++) {
