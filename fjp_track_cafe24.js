@@ -1822,20 +1822,26 @@ function FJP_INAPP() {
 })();
 
 
-/* ══════════════ 모듈 H — 홈 WRISTBELL(197) 카드 실제 노출·클릭·홈 경유 표식 (2026-12-22) ══════════════
-   일본몰 홈(/, /index.html) 메인 상품 칸(.main_featured)에 WRISTBELL(197)을 배치하면서 추가.
-   1) 실제 화면 노출(IntersectionObserver, 250ms 이상 보임) → jp01_pdp_home_card_view (페이지당 1회)
-   2) 카드 클릭 → jp01_pdp_home_card_click (페이지당 1회) + sessionStorage·30분 쿠키에 홈 경유 표식
-      (URL 에 utm_source 를 붙이지 않으므로 GA4 기존 유입 세션을 깨지 않는다.)
-   3) GTM 기존 태그 20(CE - jp01_pdp)과 기존 GA4 맞춤 측정기준(product_no·sec_label·click_label·click_url·latency_ms)을
-      그대로 쓰므로 새 태그·맞춤 측정기준 없이 바로 수집된다. */
+/* ══════════════ 모듈 H — 홈·인트로·목록·검색·콘텐츠 카드 실제 노출·클릭·홈 경유 표식 (2026-12-22) ══════════════
+   1) 홈(/, /index.html): 히어로 배너(home_hero)·메인 상품 칸(main_featured)·하단 추천(home_list) 전체의
+      실제 화면 노출(250ms+) → jp01_pdp_home_card_view / 클릭 → jp01_pdp_home_card_click.
+      WRISTBELL(197) 클릭 시 기존과 동일하게 sessionStorage('fit_wb197_onsite') + 30분 쿠키 기록(GA4 세션 보호).
+   2) 비-홈 탐색 페이지(인트로 /product/intro.html · 카테고리 /product/list*.html /category/* · 검색 · 콘텐츠):
+      실제 화면 노출 → jp01_pdp_slot_view / 클릭 → jp01_pdp_slot_click (홈 197 수집기 집계와 분리).
+   3) GTM 기존 태그 20(^jp01_pdp_) + 기존 GA4 맞춤 측정기준(product_no·sec_label·click_label·click_url·latency_ms) 재사용. */
 (function () {
   'use strict';
   try {
     if (!FJP_C24_OK) return;
     if (window.__fjpHomeCard197) return; window.__fjpHomeCard197 = 1;
     var p = location.pathname || '/';
-    if (p !== '/' && !/^\/index\.html$/i.test(p)) return;
+    if (FJP_IS_PDP) return;
+    if (/^\/(order|member|myshop|exec|api)\//i.test(p)) return;
+
+    var isHome = (p === '/' || /^\/index\.html$/i.test(p));
+    var isIntro = /^\/product\/intro\.html$/i.test(p);
+    var isSearch = /^\/product\/search\.html$/i.test(p);
+    var isCat = /^\/product\/list\d*\.html$/i.test(p) || /^\/category\//i.test(p);
 
     var T0 = Date.now();
     var PARAM_KEYS = ['img_idx', 'img_label', 'sec_idx', 'sec_label', 'pdp_screen',
@@ -1845,29 +1851,91 @@ function FJP_INAPP() {
                       'exit_scroll_pct', 'exit_dwell_ms', 'exit_reason',
                       'latency_ms', 'cta_kind', 'rage_count', 'product_no'];
 
-    function is197Link(a) {
+    function productOf(href) {
       try {
-        var h = (a && a.getAttribute && a.getAttribute('href')) || '';
-        if (!h) return false;
-        return /^(?:https?:\/\/[^\/]+)?\/product\/detail\d*\.html\?(?:[^#]*&)?product_no=197(?:[&#]|$)/i.test(h) ||
-               /^(?:https?:\/\/[^\/]+)?\/product\/(?!list\d*\.html|search\.html|detail\d*\.html)[^\/?#]+\/197(?:[\/?#]|$)/i.test(h);
+        if (!href) return '';
+        var u = new URL(href, location.href);
+        var pno = u.searchParams.get('product_no');
+        if (pno && /^\d+$/.test(pno)) return pno;
+        var pm = u.pathname.match(/^\/product\/(?!list\d*\.html|search\.html|detail\d*\.html|intro\.html)[^\/?#]+\/(\d+)(?:\/|$)/i);
+        if (pm) return pm[1];
+        var cate = u.searchParams.get('cate_no');
+        if (cate && /^\d+$/.test(cate)) return 'cate_' + cate;
+        var cm = u.pathname.match(/^\/category\/[^\/]+\/(\d+)(?:\/|$)/i);
+        if (cm) return 'cate_' + cm[1];
+      } catch (e) {}
+      return '';
+    }
+
+    function isProductHref(href) {
+      try {
+        var u = new URL(href, location.href);
+        return /[?&]product_no=\d+/.test(u.search) ||
+               /^\/product\/(detail\d*\.html|[^\/]+\/\d+(?:\/|$))/i.test(u.pathname);
+      } catch (e) { return false; }
+    }
+
+    function inChrome(el) {
+      try {
+        return !!(el && el.closest && el.closest('header, nav, footer, #header, #footer, .gnb, .top_nav, .m_menu, .xans-layout-category'));
       } catch (e) { return false; }
     }
 
     function slotOf(a) {
       try {
-        if (a && a.closest && a.closest('.main_featured, .product-card')) {
-          return { sec: 'main_featured', label: 'home_card_197' };
+        if (!a || !a.matches) return null;
+        var href = a.getAttribute('href') || '';
+        if (!href || href === '#' || href === '#none' || /^javascript:/i.test(href)) return null;
+        if (inChrome(a)) return null;
+        var prod = productOf(href);
+        if (!prod) return null;
+
+        if (isHome) {
+          if (a.closest && a.closest('.morenvy-banner.swiper-slide, .main_banner')) {
+            return { sec: 'home_hero', label: 'home_hero_' + prod, prod: prod, home: true };
+          }
+          if (a.matches('a.product-card') || (a.closest && a.closest('.main_featured'))) {
+            return { sec: 'main_featured', label: 'home_card_' + prod, prod: prod, home: true };
+          }
+          if (a.closest && a.closest('.prd_swiper, .brand_txt')) {
+            return { sec: 'home_list', label: 'home_list_' + prod, prod: prod, home: true };
+          }
+          if (prod === '197' && isProductHref(href)) {
+            return { sec: 'home_other', label: 'home_link_197', prod: '197', home: true };
+          }
+          return null;
+        }
+        if (isIntro) {
+          if (a.closest && a.closest('.intro_split')) {
+            var cls = (a.className || '').indexOf('intro_objet') >= 0 ? 'intro_objet' : ((a.className || '').indexOf('intro_basic') >= 0 ? 'intro_basic' : 'intro_' + prod);
+            return { sec: 'intro_split', label: cls, prod: prod, home: false };
+          }
+          return null;
+        }
+        if (isSearch) {
+          if (isProductHref(href) && a.closest && a.closest('.prd_thumb, .prd_name, ul.prdList, .xans-search-result')) {
+            return { sec: 'search_list', label: 'search_' + prod, prod: prod, home: false };
+          }
+          return null;
+        }
+        if (isCat) {
+          if (isProductHref(href) && a.closest && a.closest('.prd_thumb, .prd_name, ul.prdList, .xans-product-listnormal, .main_featured, a.product-card')) {
+            return { sec: 'cat_list', label: 'cat_' + prod, prod: prod, home: false };
+          }
+          return null;
+        }
+        if (isProductHref(href)) {
+          return { sec: 'content_card', label: 'content_' + prod, prod: prod, home: false };
         }
       } catch (e) {}
-      return { sec: 'home_other', label: 'home_link_197' };
+      return null;
     }
 
-    function pushEv(suffix, params) {
+    function pushEv(suffix, prod, params) {
       try {
         var base = {};
         for (var i = 0; i < PARAM_KEYS.length; i++) base[PARAM_KEYS[i]] = undefined;
-        base.product_no = '197';
+        base.product_no = prod;
         var out = Object.assign(base, { event: 'jp01_pdp_' + suffix }, params || {});
         if (out.click_url) out.click_url = FJP_PII.url(out.click_url);
         if (out.click_text) out.click_text = FJP_PII.text(out.click_text);
@@ -1879,71 +1947,116 @@ function FJP_INAPP() {
 
     function setOnsiteMark(sl) {
       try {
-        var payload = JSON.stringify({
-          src: 'onsite',
-          med: 'home_card',
-          cmp: 'jp_home_main_featured',
-          cnt: sl.label,
-          ts: Date.now()
-        });
-        try { sessionStorage.setItem('fit_wb197_onsite', payload); } catch (e) {}
-        var dom = /(^|\.)fitablejp\.com$/i.test(location.hostname || '') ? '; domain=.fitablejp.com' : '';
-        document.cookie = 'fit_wb197_onsite=' + encodeURIComponent(sl.label) + '; path=/; max-age=1800; SameSite=Lax' + dom;
+        if (sl.home && sl.prod === '197') {
+          var payload = JSON.stringify({
+            src: 'onsite',
+            med: 'home_card',
+            cmp: 'jp_home_main_featured',
+            cnt: sl.label,
+            ts: Date.now()
+          });
+          try { sessionStorage.setItem('fit_wb197_onsite', payload); } catch (e) {}
+          var dom = /(^|\.)fitablejp\.com$/i.test(location.hostname || '') ? '; domain=.fitablejp.com' : '';
+          document.cookie = 'fit_wb197_onsite=' + encodeURIComponent(sl.label) + '; path=/; max-age=1800; SameSite=Lax' + dom;
+        }
       } catch (e) {}
     }
 
-    /* 실제 화면 노출 감지 — 스마트배너가 늦게 그려 넣으므로 MutationObserver + 짧은 재조회로 붙인다 */
-    var viewed = {}, timers = {}, observed = [];
+    function rectOf(el) {
+      try {
+        var r = el.getBoundingClientRect();
+        if (r.height >= 24 && r.width >= 20) return r;
+        var img = el.querySelector && el.querySelector('img');
+        if (img) {
+          var ir = img.getBoundingClientRect();
+          if (ir.height >= 24 && ir.width >= 20) return ir;
+        }
+        return r;
+      } catch (e) { return { width: 0, height: 0, left: 0, right: 0 }; }
+    }
+
+    function inHorizontalViewport(el) {
+      try {
+        var r = rectOf(el);
+        var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+        if (r.width < 20 || r.height < 16) return false;
+        var visW = Math.min(vw, r.right) - Math.max(0, r.left);
+        return visW >= Math.min(r.width, vw) * 0.4;
+      } catch (e) { return false; }
+    }
+
+    var viewed = {}, observed = [];
     var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         try {
-          var el = entry.target;
+          var target = entry.target;
+          var el = target.__fjpLinkEl || target;
           var sl = slotOf(el);
-          if (viewed[sl.label]) return;
+          if (!sl) return;
+          var key = sl.sec + ':' + sl.prod;
+          if (viewed[key]) return;
           var vh = window.innerHeight || 600;
-          var enough = entry.isIntersecting && (
+          var enough = entry.isIntersecting && inHorizontalViewport(el) && (
             entry.intersectionRatio >= 0.35 ||
             (entry.intersectionRect && entry.intersectionRect.height >= Math.min(200, vh * 0.45))
           );
           if (enough) {
-            if (!timers[sl.label]) {
-              timers[sl.label] = setTimeout(function () {
-                delete timers[sl.label];
-                if (viewed[sl.label]) return;
-                viewed[sl.label] = 1;
-                pushEv('home_card_view', {
+            if (!target.__fjpTimer) {
+              target.__fjpTimer = setTimeout(function () {
+                target.__fjpTimer = 0;
+                if (viewed[key]) return;
+                if (!inHorizontalViewport(el)) return;
+                viewed[key] = 1;
+                pushEv(sl.home ? 'home_card_view' : 'slot_view', sl.prod, {
                   sec_label: sl.sec,
                   click_label: sl.label,
-                  click_url: el.getAttribute('href') || '/product/detail.html?product_no=197',
+                  click_url: el.getAttribute('href') || '',
                   latency_ms: Math.round(Date.now() - T0)
                 });
-                try { io.unobserve(el); } catch (e) {}
+                try { io.unobserve(target); } catch (e) {}
               }, 250);
             }
-          } else if (timers[sl.label]) {
-            clearTimeout(timers[sl.label]);
-            delete timers[sl.label];
+          } else if (target.__fjpTimer) {
+            clearTimeout(target.__fjpTimer);
+            target.__fjpTimer = 0;
           }
         } catch (e) {}
       });
     }, { threshold: [0.25, 0.35, 0.5] }) : null;
 
+    var SCAN_SEL = isHome
+      ? '.morenvy-banner.swiper-slide a[href], .main_banner a[href], a.product-card[href], .main_featured a[href], .prd_swiper a[href], a.brand_txt[href], a[href*="197"]'
+      : (isIntro
+          ? '.intro_split a[href]'
+          : (isCat || isSearch
+              ? '.prd_thumb a[href], .prd_name a[href], ul.prdList a[href], a.product-card[href]'
+              : 'a[href*="/product/"]'));
+
     var mo = null;
     function scan() {
       try {
-        var foundFeatured = false;
-        var links = document.querySelectorAll('a[href]');
+        var foundPrimary = false;
+        var links = document.querySelectorAll(SCAN_SEL);
         for (var i = 0; i < links.length; i++) {
           var a = links[i];
-          if (!is197Link(a)) continue;
           var sl = slotOf(a);
-          if (sl.sec === 'main_featured') foundFeatured = true;
-          if (io && observed.indexOf(a) === -1) {
-            observed.push(a);
-            io.observe(a);
+          if (!sl) continue;
+          if (sl.sec === 'main_featured' || sl.sec === 'intro_split' || sl.sec === 'cat_list' || sl.sec === 'search_list') foundPrimary = true;
+          var obsEl = a;
+          try {
+            var r0 = a.getBoundingClientRect();
+            if (r0.height < 24) {
+              var im = a.querySelector && a.querySelector('img');
+              if (im) obsEl = im;
+            }
+          } catch (e) {}
+          if (io && observed.indexOf(obsEl) === -1) {
+            obsEl.__fjpLinkEl = a;
+            observed.push(obsEl);
+            io.observe(obsEl);
           }
         }
-        if (foundFeatured && mo) {
+        if (foundPrimary && mo) {
           mo.disconnect();
           mo = null;
         }
@@ -1968,15 +2081,17 @@ function FJP_INAPP() {
         if (!e.isTrusted) return;
         if (e.button !== undefined && e.button !== 0) return;
         var a = e.target && e.target.closest && e.target.closest('a[href]');
-        if (!a || !is197Link(a)) return;
+        if (!a) return;
         var sl = slotOf(a);
+        if (!sl) return;
         setOnsiteMark(sl);
-        if (clicked[sl.label]) return;
-        clicked[sl.label] = 1;
-        pushEv('home_card_click', {
+        var key = sl.sec + ':' + sl.prod;
+        if (clicked[key]) return;
+        clicked[key] = 1;
+        pushEv(sl.home ? 'home_card_click' : 'slot_click', sl.prod, {
           sec_label: sl.sec,
           click_label: sl.label,
-          click_url: a.getAttribute('href') || '/product/detail.html?product_no=197',
+          click_url: a.getAttribute('href') || '',
           latency_ms: Math.round(Date.now() - T0)
         });
       } catch (err) {}
