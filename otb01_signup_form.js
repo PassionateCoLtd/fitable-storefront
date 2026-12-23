@@ -24,18 +24,23 @@
         CONFIRM_ENTRY: 'entry.2069746961',
         PHONE_ENTRY: 'entry.1277735863',   // 설문 「휴대폰 번호」 칸 — 신청에서 받은 값을 그대로 채운다
         SESSION_KEY: 'otb01_utm',
+        FALLBACK: {   // 비상 접수함 — 185 와 같은 구글 폼, 종류(kind)로 나눈다(2026-12-23)
+          kind: 'otb01',
+          url: 'https://docs.google.com/forms/d/e/1FAIpQLSf4_ZMpV-vI_4J4bZ8-lIOfQ2K4aYTeYApdoXEEmJpa11shUQ/formResponse',
+          entry: 'entry.291259896'
+        },
         T: {
           title: '사전예약 알림신청',
           sub1: '사전예약 오픈 시 가장 먼저 안내드립니다.',
-          sub2: '1분 설문까지 마치시면 첫 200대 3만원 할인 결제 링크를 가장 먼저 보내드립니다',
-          consent: '[필수] 개인정보 수집·이용 동의 — 목적: 사전예약 오픈 안내·할인 결제 링크 발송·응답 분석, ' +
+          sub2: '알림 신청하신 분께만 469,000원 구매 링크를 1월 초 문자로 보내드립니다',
+          consent: '[필수] 개인정보 수집·이용 동의 — 목적: 사전예약 오픈 안내·전용 구매 링크 발송·응답 분석, ' +
             '보유기간: 수집일로부터 3개월',
           submit: '사전예약 알림신청',
-          step: '2단계 중 2단계',
-          sTitle: '번호 확인했습니다\n마지막 1분 남았어요',
-          sCond: '설문을 마치신 분께\n첫 200대 3만원 할인 링크를 먼저 보내드립니다',
-          sBtn: '마지막 1분 · 할인 링크 먼저 받기',
-          sNote: '사전예약이 열릴 때 문자로 보내드립니다.\n가장 먼저 알려드리겠습니다.',
+          step: '신청 완료',
+          sTitle: '사전예약 알림 신청이\n완료되었습니다',
+          sCond: '469,000원 구매 링크를\n1월 초 문자로 보내드립니다',
+          sBtn: '1분 설문 참여 (선택)',
+          sNote: '선착순 200명 · 결제 순 마감\n설문은 선택이며 링크 발송 조건이 아닙니다',
           retry: '잠시 연결이 원활하지 않습니다. 「사전예약 알림신청」을 한 번 더 눌러 주세요.'
         }
       },
@@ -119,7 +124,7 @@
       DEFAULT_CONTENT: 'none',
       SESSION_KEY: P.SESSION_KEY,
       TIMEOUT_MS: 4000,
-      FALLBACK: P.FALLBACK || null,   // 없는 상품(176 등)은 폴백 없음 — 옛 동작 그대로
+      FALLBACK: P.FALLBACK || null,   // 없는 상품은 폴백 없음 — 옛 동작 그대로
       FALLBACK_TIMEOUT_MS: 8000,
       /* 서버가 JSON 으로 «받을 수 없는 신청»이라고 답한 것 — 다른 통로로 넣으면 안 된다(지금처럼 오류 문구) */
       NO_FALLBACK: ['invalid_phone', 'consent_required', 'bad_origin', 'rate_limit', 'concurrent']
