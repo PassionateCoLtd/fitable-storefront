@@ -769,8 +769,8 @@
             if (!w) { location.href = surveyUrl; }
           };
         } else {
-          /* 176 은 이 링크에 번호를 싣지 않는다 — 링크 주소가 클릭 추적(GA4·메타·틱톡)으로 그대로 나간다(2026-12-23). 번호는 설문에서 직접 적는다. */
-          var linkPhone = EV === 'otb01' ? '' : rawPhone;
+          /* 이 링크에는 번호를 싣지 않는다(176·185·208 전부) — 링크 주소가 클릭 추적(GA4·메타·틱톡)으로 그대로 나간다(대표 2026-12-23). 번호는 설문에서 직접 적는다. */
+          var linkPhone = '';
           var fallbackUrl = withPhone(
             (result.data && result.data.survey_url) || buildSurveyUrl(code, linkPhone), linkPhone);
           fireGtag(EV + '_pdp_signup_fail', { reason: result.reason || 'unknown', cta_location: ctaLocation });

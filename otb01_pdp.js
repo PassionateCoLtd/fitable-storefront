@@ -431,6 +431,26 @@
     } catch (e) { warn('pcTop', e); }
   }
 
+  /* ⑨ 틱톡 «상품 봄» 되살리기(대표 2026-12-23) — 카페24 틱톡 코드가 가격 자리에 판매가 대체문구(«사전알림 신청 중»)를 따옴표 없이
+     넣어 그 블록이 통째로 문법 오류가 난다. 그때만(ViewEvent 가 없을 때만) 가격 없이 대신 보낸다.
+     가격이 숫자로 돌아오면 저절로 쉬고, 카페24 자체 «보냄» 표시를 같이 써서 두 번 나가지 않는다. */
+  function tiktokView() {
+    try {
+      var px = window.tiktokChannelPixel, id = pno();
+      if (typeof window.ViewEvent === 'function' || !px || !window.ttq || !window.ttq.instance) return;
+      var og = document.querySelector('meta[property="og:title"]');
+      px.pixelEvent('ViewContent', function (eventId, externalId) {
+        window.ttq.identify({ external_id: externalId });
+        window.ttq.instance('CKST5EJC77UDLPMMO010').track('ViewContent', {
+          contents: [{ content_id: id, content_name: ((og && og.content) || CFG.barTitle).replace(/ - 핏에이블$/, ''), quantity: 1 }],
+          content_type: 'product'
+        }, { event_id: eventId });
+      });
+    } catch (e) { warn('tiktokView', e); }
+  }
+  if (document.readyState === 'complete') tiktokView();
+  else window.addEventListener('load', tiktokView);
+
   function boot() { bar(); pcTop(); gifFix(); label(); setTimeout(function () { pcTop(); gifFix(); label(); }, 1200); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
