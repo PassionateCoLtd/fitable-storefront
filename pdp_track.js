@@ -276,5 +276,89 @@
     }, { passive: true });
   } catch (e) {}
   // 8) 그림 한 장 단위 측정은 모든 상품 공통 별도 파일 pdp_img_track.js 로 옮김(2026-12-19).
+
+  // 9) 테이블바이크 사전알림(176) «누르는 곳마다» — 2026-12-23 대표. 측정 전용(리스너만, 화면·신청 동작 미변경).
+  //    신청 버튼 누름(cta_<위치>)은 2번, 신청창 열림·신청 완료·설문 열기는 otb01_signup_form.js 가 이미 보내므로 여기서 다시 세지 않는다.
+  //    seen_<위치>=버튼이 절반 이상 보임 · form_*=신청창 단계 · kakao_click=카카오 문의 · go_*=다른 곳으로 나감 · pdp_img_tap=그림을 누름
+  //    Data API 가 미등록 파라미터를 못 읽어 위치·단계는 이벤트 이름에 담는다. 전화번호 값은 읽어 길이만 보고 보내지 않는다.
+  if (PFX === 'otb01') {
+    try {
+      var onceDone = {};
+      var once = function (n) { if (!onceDone[n]) { onceDone[n] = 1; ev(n); } };
+      var byId = function (id) { return document.getElementById(id); };
+      var tryAt = 0;
+      var tried = function () {
+        var sb = byId('otb01-submit'), ph = byId('otb01-phone'), ck = byId('otb01-consent');
+        if (!sb || sb.disabled || Date.now() - tryAt < 300) return;   // 보내는 중 · 같은 누름 두 번 방지
+        tryAt = Date.now();
+        ev('form_try');
+        var len = ph ? ph.value.replace(/\D/g, '').length : 0;
+        if (len < 10 || len > 11) ev('form_err_phone');
+        else if (ck && !ck.checked) ev('form_err_consent');
+      };
+      document.addEventListener('click', function (e) {
+        try {
+          var t = e.target;
+          if (!e.isTrusted || !t || !t.closest) return;
+          if (t.closest('a[data-otb-cta]')) return;
+          var ov = t.closest('#otb01-overlay');
+          if (ov) {
+            if (t.closest('#otb01-submit')) { tried(); return; }
+            if (t.closest('#otb01-alt-survey')) { ev('survey_alt'); return; }
+            if (t === ov || t.closest('#otb01-close')) {
+              var sv = byId('otb01-survey-btn');
+              ev(sv && sv.offsetParent ? 'form_close_done' : 'form_close');
+            }
+            return;
+          }
+          if (t.closest('#otb01-d a[href*="pf.kakao.com"]')) { ev('kakao_click'); return; }
+          var im = t.closest('#otb01-d img');
+          if (im) {   // 버튼이 아닌 그림을 누름 — 이름 규칙은 pdp_img_track.js keyOf 와 같아야 대시보드에서 그림과 이어진다
+            var src = im.getAttribute('ec-data-src') || im.currentSrc || im.src || '';
+            if (src && src.indexOf('data:') !== 0 && typeof gtag === 'function') {
+              gtag('event', 'pdp_img_tap', { send_to: GA, transport_type: 'beacon', product_no: pno,
+                pdp_img: src.split('?')[0].split('#')[0].split('/').slice(-2).join('/').slice(-90) });
+            }
+            ev('img_tap');
+            return;
+          }
+          if (!t.closest('a,button,input[type=submit],input[type=image],[role=button]')) return;
+          if (t.closest('#fitWelcomeBar')) ev('go_welcome');
+          else if (t.closest('#searchBarForm')) ev('go_search');
+          else if (t.closest('footer,#footer')) ev('go_footer');
+          else if (t.closest('header,#header,nav')) ev('go_menu');
+          else ev('go_etc');
+        } catch (e1) {}
+      }, true);
+      document.addEventListener('keydown', function (e) {   // 번호 칸에서 엔터 = 누름 없이 신청
+        if (e.isTrusted && e.key === 'Enter' && e.target && e.target.id === 'otb01-phone') tried();
+      }, true);
+      document.addEventListener('input', function (e) {
+        if (e.isTrusted && e.target && e.target.id === 'otb01-phone') once('form_phone');
+      }, true);
+      document.addEventListener('change', function (e) {
+        if (e.isTrusted && e.target && e.target.id === 'otb01-consent' && e.target.checked) once('form_consent');
+      }, true);
+      if ('IntersectionObserver' in window) {
+        var seenIO = new IntersectionObserver(function (es) {
+          for (var i = 0; i < es.length; i++) {
+            if (!es[i].isIntersecting) continue;
+            once('seen_' + es[i].target.__otbLoc);
+            seenIO.unobserve(es[i].target);
+          }
+        }, { threshold: 0.5 });
+        var seenScan = function () {
+          var as = document.querySelectorAll('a[data-otb-cta],#otb01-d a[href*="pf.kakao.com"]');
+          for (var i = 0; i < as.length; i++) {
+            if (as[i].__otbLoc) continue;
+            as[i].__otbLoc = (as[i].getAttribute('data-otb-cta') || 'kakao').replace(/[^A-Za-z0-9_]/g, '');
+            seenIO.observe(as[i]);
+          }
+        };
+        seenScan();
+        var seenN = 0, seenTm = setInterval(function () { seenScan(); if (++seenN >= 10) clearInterval(seenTm); }, 1000);   // 하단 고정바는 늦게 생긴다
+      }
+    } catch (e9) {}
+  }
 })();
 /*ENDPDPTRK*/
