@@ -83,7 +83,17 @@
         }
       }
     };
-    PRODUCTS['208'] = PRODUCTS['185'];   // 2026-12-23 리스트벨 순서 변경 테스트 페이지(185와 동일 신청 폼)
+    PRODUCTS['208'] = {
+      EV: PRODUCTS['185'].EV,
+      ENDPOINT: PRODUCTS['185'].ENDPOINT,
+      VIEWFORM_URL: PRODUCTS['185'].VIEWFORM_URL,
+      CONFIRM_ENTRY: PRODUCTS['185'].CONFIRM_ENTRY,
+      PHONE_ENTRY: PRODUCTS['185'].PHONE_ENTRY,
+      SESSION_KEY: PRODUCTS['185'].SESSION_KEY,
+      FALLBACK: PRODUCTS['185'].FALLBACK,
+      T: PRODUCTS['185'].T,
+      WEIGHT_CHECK: true   // 2026-12-23 208 테스트 전용: CTA 클릭 시 맨 밑 무게·가격 체크 후 신청 모달
+    };
     function readCookie(k) {
     try {
       var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
@@ -358,6 +368,11 @@
       titleSub2.textContent = T.sub2;
       titleSub2.style.cssText = 'font-size:13px;font-weight:700;color:#111114;line-height:1.5;margin:0 0 14px;';
 
+      var weightBadge = document.createElement('div');
+      weightBadge.id = 'otb01-weight-badge';
+      weightBadge.style.cssText = 'display:none;padding:9px 12px;margin:0 0 12px;border-radius:8px;' +
+        'background:#F3F6FA;border:1px solid #D7E0EC;font-size:12.5px;font-weight:700;color:#121922;line-height:1.4;';
+
       var phoneInput = document.createElement('input');
       phoneInput.id = 'otb01-phone';
       phoneInput.type = 'tel';
@@ -433,6 +448,7 @@
       formPanel.appendChild(title);
       formPanel.appendChild(titleSub);
       formPanel.appendChild(titleSub2);
+      formPanel.appendChild(weightBadge);
       formPanel.appendChild(phoneInput);
       formPanel.appendChild(consentLabel);
       formPanel.appendChild(errorMsg);
@@ -510,6 +526,7 @@
 
       els = {
         overlay: overlay, modal: modal, formPanel: formPanel, successPanel: successPanel,
+        weightBadge: weightBadge,
         phoneInput: phoneInput, consentCheck: consentCheck, errorMsg: errorMsg,
         submitBtn: submitBtn, surveyBtn: surveyBtn
       };
@@ -547,10 +564,82 @@
       var v = scrollPct(); if (v !== null && v > scrollMax) scrollMax = v;
     }, { passive: true });
 
+    // ─── 208 테스트 전용: 맨 밑 무게·가격 체크 상태 관리 (185/176 미사용) ───
+    var selectedWeight = null;
+    var guideTimer = null;
+    var pulseTimer = null;
+
+    function selectWeightCard(btn) {
+      try {
+        var all = document.querySelectorAll ? document.querySelectorAll('[data-okb-w]') : [];
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].classList) all[i].classList.remove('is-on');
+          all[i].setAttribute('aria-pressed', 'false');
+        }
+        if (btn.classList) btn.classList.add('is-on');
+        btn.setAttribute('aria-pressed', 'true');
+        selectedWeight = {
+          key: btn.getAttribute('data-okb-w') || '',
+          label: btn.getAttribute('data-okb-wlabel') || btn.getAttribute('data-okb-w') || '',
+          shortLabel: btn.getAttribute('data-okb-wshort') || btn.getAttribute('data-okb-w') || ''
+        };
+        var msg = document.getElementById('okb208-wmsg');
+        if (msg) msg.style.display = 'none';
+        var ctaTxt = document.getElementById('okb208-wcta-txt');
+        if (ctaTxt && selectedWeight.shortLabel) {
+          ctaTxt.textContent = selectedWeight.shortLabel + ' · 오픈 알림 받기';
+        }
+        fireGtag(EV + '_pdp_weight_select', { weight: selectedWeight.key });
+      } catch (e) {}
+    }
+
+    function isWeightSectionVisible(wc) {
+      try {
+        if (!wc || typeof wc.getBoundingClientRect !== 'function') return false;
+        var r = wc.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        return r.top < vh * 0.72 && r.bottom > vh * 0.25;
+      } catch (e) { return false; }
+    }
+
+    function focusWeightSection(wc, showMsg) {
+      try {
+        if (wc && typeof wc.scrollIntoView === 'function') {
+          wc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        var guide = document.getElementById('okb208-wguide');
+        if (guide && guide.classList) {
+          guide.classList.add('is-hi');
+          clearTimeout(guideTimer);
+          guideTimer = setTimeout(function () {
+            try { guide.classList.remove('is-hi'); } catch (e) {}
+          }, 2200);
+        }
+        var grid = document.getElementById('okb208-wgrid');
+        if (grid && grid.classList) {
+          grid.classList.add('is-pulse');
+          clearTimeout(pulseTimer);
+          pulseTimer = setTimeout(function () {
+            try { grid.classList.remove('is-pulse'); } catch (e) {}
+          }, 1500);
+        }
+        var msg = document.getElementById('okb208-wmsg');
+        if (msg) msg.style.display = showMsg ? 'block' : 'none';
+      } catch (e) {}
+    }
+
     function showModal(ctaLocation) {
       var e = buildModal();
       e.formPanel.style.display = 'block';
       e.successPanel.style.display = 'none';
+      if (e.weightBadge) {
+        if (P.WEIGHT_CHECK && selectedWeight) {
+          e.weightBadge.textContent = '선택한 무게 · ' + selectedWeight.label;
+          e.weightBadge.style.display = 'block';
+        } else {
+          e.weightBadge.style.display = 'none';
+        }
+      }
       clearError();
       e.overlay.style.display = 'block';
       e.modal.style.display = 'block';
@@ -558,7 +647,9 @@
       scrollAtOpen = scrollPct();
       /* 모달 열기 — 버튼 클릭(pdp_track.js 의 cta_<위치>)과 1:1 이지만, 스크립트 하나가 빠진 페이지에서
          «버튼은 눌렸는데 모달이 안 떴다»를 가르려면 여는 쪽에서도 따로 센다. 이름이 달라 중복 집계 아님. */
-      fireGtag(EV + '_pdp_modal_open', { cta_location: ctaLocation || '' });
+      var openEv = { cta_location: ctaLocation || '' };
+      if (P.WEIGHT_CHECK && selectedWeight) openEv.selected_weight = selectedWeight.key;
+      fireGtag(EV + '_pdp_modal_open', openEv);
     }
 
     function hideModal() {
@@ -601,6 +692,9 @@
         fbc: readCookie('_fbc'),
         fbp: readCookie('_fbp'),
       };
+      if (P.WEIGHT_CHECK && selectedWeight) {
+        payload.selected_weight = selectedWeight.key;
+      }
 
       /* 서버가 못 받으면 설문으로 «그냥 보내지 않는다». 1단계(연락처) 기록이 없으면 광고 신호도,
          판정 분모도 같이 사라진다 — 조용히 잃는 것이 가장 나쁘다(코덱스 지적 2026-09-03).
@@ -644,6 +738,10 @@
             utm_source: utm.source, utm_content: utm.content, cta_location: ctaLocation, code: code,
             dup: false   /* 서버가 더는 알려주지 않는다(번호 조회 통로 차단) */
           };
+          if (P.WEIGHT_CHECK && selectedWeight) {
+            gtagParams.selected_weight = selectedWeight.key;
+            dlParams.selected_weight = selectedWeight.key;
+          }
           if (viaFallback) { gtagParams.fallback = true; dlParams.fallback = true; }
           fireGtag(EV + '_pdp_signup_submit', gtagParams);
           pushDL(EV + '_pdp_signup_submit', dlParams);
@@ -693,10 +791,36 @@
 
     // ─── CTA 바인딩 (이벤트 위임 — 늦게 삽입되는 sticky CTA 도 잡음) ───
     document.addEventListener('click', function (e) {
+      if (P.WEIGHT_CHECK && e.target && e.target.closest) {
+        var wBtn = e.target.closest('[data-okb-w]');
+        if (wBtn) {
+          e.preventDefault();
+          selectWeightCard(wBtn);
+          return;
+        }
+      }
       var cta = e.target && e.target.closest ? e.target.closest('a[data-otb-cta]') : null;
       if (!cta) return;
       e.preventDefault();
       var loc = cta.getAttribute('data-otb-cta') || 'top';
+      if (P.WEIGHT_CHECK) {
+        var wc = document.getElementById('okb208-weight-check');
+        if (wc) {
+          if (loc === '36-2') {
+            if (!selectedWeight) {
+              focusWeightSection(wc, true);
+              return;
+            }
+            showModal(loc);
+            return;
+          }
+          if (!selectedWeight || !isWeightSectionVisible(wc)) {
+            fireGtag(EV + '_pdp_cta_scroll_to_weight', { from: loc });
+            focusWeightSection(wc, false);
+            return;
+          }
+        }
+      }
       showModal(loc);
     }, true);
 
