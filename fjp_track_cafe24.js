@@ -1739,6 +1739,57 @@ function FJP_INAPP() {
       } catch (e) {}
     })();
 
+    /* 구매 영역(썸네일 아래) 글자 블록 노출·접는 칸 열기 (2026-12-23 대표 «추적장치 새로 달아줘»).
+       별점·하중 시험·배송 안내는 그림이 없어 img_view 로 안 잡힌다. 상품 데이터의 주석 «FITABLE JP TRUST|HEAD|INFO … start»
+       바로 뒤 요소를 찾고, 화면에 보이는 쪽만 센다(같은 내용이 숨은 채 한 벌 더 있음).
+       → jp01_pdp_top_view / jp01_pdp_top_open, sec_label = p<번호>|<블록>. 블록마다 페이지당 1회.
+       그림 번호(img_idx)·*_deep 계산에는 손대지 않는다. */
+    (function () {
+      try {
+        var NAMES = { TRUST: 'trust', HEAD: 'load', INFO: 'info' }, bound = {}, seen = {}, opened = {};
+        var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+          es.forEach(function (en) {
+            var k = en.target.__fjpTop;
+            if (!en.isIntersecting || !k || seen[k]) return;
+            seen[k] = 1; io.unobserve(en.target);
+            ev('top_view', { sec_label: TAG + k });
+          });
+        }, { threshold: 0.5 }) : null;
+        var shown = function (el) { return !!el && (el.offsetHeight || 0) > 0; };
+        var add = function (k, el) {
+          if (bound[k] || !shown(el)) return;
+          bound[k] = el; el.__fjpTop = k; if (io) io.observe(el);
+        };
+        var bind = function () {
+          try {
+            var w = document.createTreeWalker(document.body, 128 /* 주석 */), c, m;
+            while ((c = w.nextNode())) {
+              m = /^\s*FITABLE JP (TRUST|HEAD|INFO)\b.*\bstart\s*$/.exec(c.data);
+              if (m) add(NAMES[m[1]], c.nextElementSibling);
+            }
+            if (!bound.trust && !bound.load && !bound.info) return;      /* 새 구매 영역이 없는 상품은 아무것도 안 보냄 */
+            [].forEach.call(document.querySelectorAll('[id="fjc-check"]'), function (el) { add('check', el); });
+            [].forEach.call(document.querySelectorAll('.buy_btn'), function (el) { add('buy_button', el); });
+          } catch (e) {}
+        };
+        /* toggle 은 위로 안 퍼져서 캡처로 받는다. 열릴 때만, 칸마다 1회 */
+        document.addEventListener('toggle', function (e) {
+          try {
+            var d = e.target, k = null;
+            if (!d || d.tagName !== 'DETAILS' || !d.open) return;
+            if (bound.check && bound.check.contains(d)) k = 'check';
+            else if (bound.info && bound.info.contains(d)) {
+              k = 'info_' + ([].indexOf.call(bound.info.querySelectorAll('details'), d) + 1);
+            }
+            if (!k || opened[k]) return;
+            opened[k] = 1; ev('top_open', { sec_label: TAG + k, click_text: txt(d.querySelector('summary') || d) });
+          } catch (err) {}
+        }, true);
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+        [1500, 5000].forEach(function (ms) { setTimeout(bind, ms); });
+      } catch (e) {}
+    })();
+
     /* 이탈 스냅샷 */
     var exitArmed = 1;
     function exitSnapshot(reason) {
