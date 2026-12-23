@@ -65,6 +65,7 @@
       }
     }
   };
+  PRODUCTS['208'] = PRODUCTS['185'];   // 2026-12-23 리스트벨 순서 변경 테스트 페이지(185와 동일 CTA/고정바)
   var HIDE = [
     '.xans-product-detail .infoArea > .xans-product-action:not(.wish_btn)',
     '.ec-base-button.gColumn', 'a.buy_btn', 'a.cart_btn', 'span.sold', '.sns_pay',

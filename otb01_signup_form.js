@@ -83,6 +83,7 @@
         }
       }
     };
+    PRODUCTS['208'] = PRODUCTS['185'];   // 2026-12-23 리스트벨 순서 변경 테스트 페이지(185와 동일 신청 폼)
     function readCookie(k) {
     try {
       var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
