@@ -30,8 +30,8 @@
       form: 'https://docs.google.com/forms/d/e/1FAIpQLSc9UPRzbGt6gG8_wTQqXB75LZMai0jsncnYMw-wKjv13oUtJw/viewform',
       codeEntry: 'entry.2069746961',
       label: '알림 신청',
-      barTitle: '테이블바이크',   // 2026-12-11 대표 «루프 지워» · 리스트벨처럼 짧게
-      barSub: '오픈 알림 신청 · 결제 없음',   // 2026-12-11 대표 «옛 가격·마감 문구 정리» (옛: 499,000원 · 9월 14일 마감)
+      barTitle: '469,000원',   // 2026-12-23 대표 «오픈 알림 신청·결제 없음 짜침» → 상세와 같은 전용가
+      barSub: '선착순 200명 전용가',
      // (옛 설명) 가격을 고정바에 올렸다(2026-09-04) — 신청자의 61%가 가격을 못 보고 눌렀고, 고정바가 클릭의 43%를 차지한다
       sessionKey: 'otb01_utm',
       showAfter: 0,            // 0 = 첫 화면부터 바로 노출(대표 지시 2026-09-02 — 한참 내려야 나오던 것)
