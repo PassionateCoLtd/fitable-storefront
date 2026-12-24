@@ -59,6 +59,9 @@
          버튼 위치 이름은 모바일 첫 화면 버튼과 같은 'top' (GA4 okb01_pdp_cta_top 로 같이 센다).
          갤러리 크기·세로 중앙 정렬 CSS 는 상품 본문(description) 안에 있다 — 여기 없음.
          이 키가 없는 상품(176)은 pcTop() 이 첫 줄에서 돌아간다. */
+      /* 상세 본문 맨 위 신청 인원 카드(대표 2026-12-24 «1번»). 인원은 신청 서버가 준 값만 쓴다.
+         price = 신청자 전용가(상품 206, 12lbs) — 전용가가 바뀌거나 판매를 열면 여기도 고치거나 countCard 를 지운다. */
+      countCard: { url: 'https://fitable-dashboard.ngrok.app/api/okb01/signup', price: '47,200' },
       pcTop: {
         lines: ['12 · 18 · 24 lb 세 가지 무게', '무광 연회색 PVC 코팅', '손잡이를 잡거나 팔에 끼우는 두 가지 그립'],
         note: '알림 신청 후 설문 완료 시 10% 할인쿠폰'
@@ -431,6 +434,42 @@
     } catch (e) { warn('pcTop', e); }
   }
 
+  /* ⑩ 신청 인원 카드 — CFG.countCard 가 있는 상품만. 본문(#otb01-d) 첫 그림 바로 위에 넣는다(PC·모바일 공통).
+     누르면 다른 신청 버튼과 똑같이 신청창이 열린다(data-otb-cta=count). 인원을 못 받으면 아무것도 넣지 않는다.
+     크기는 본문 폭 390 기준 비율(--u)이라 PC 에서도 그림 속 글자와 같이 커진다. */
+  function countCard() {
+    try {
+      var c = CFG.countCard;
+      if (!c || !window.fetch) return;
+      fetch(c.url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var n = d && d.count, body = document.getElementById('otb01-d');
+        if (typeof n !== 'number' || !(n > 0) || !body || document.getElementById('okb01-count')) return;
+        var im = body.querySelector('img');
+        if (!im || !im.parentNode) return;
+        var st = document.createElement('style');
+        st.textContent = '#okb01-count{background:#EDEEF0;padding:calc(12*var(--u)) calc(11*var(--u)) 0;line-height:1.3;letter-spacing:-.01em;text-align:left;}' +
+          '#okb01-count a{display:flex;align-items:center;justify-content:space-between;padding:calc(16*var(--u)) calc(17*var(--u));border-radius:calc(4*var(--u));background:linear-gradient(100deg,#0F1822,#3E464F);color:#FFFFFF;text-decoration:none;}' +
+          '#okb01-count .okb01-ct-s{display:block;margin-bottom:calc(4*var(--u));font-size:calc(14*var(--u));color:#D5DBE2;}' +
+          '#okb01-count .okb01-ct-s b{color:#FFFFFF;font-weight:700;}' +
+          '#okb01-count .okb01-ct-l{display:block;font-size:calc(20*var(--u));font-weight:700;letter-spacing:-.03em;white-space:nowrap;}' +
+          "#okb01-count .okb01-ct-l b{font-family:'Space Grotesk','SUIT',sans-serif;font-weight:700;font-size:calc(27*var(--u));}" +
+          '#okb01-count svg{flex:none;width:calc(30*var(--u));height:calc(30*var(--u));}';
+        var w = document.createElement('div'); w.id = 'okb01-count';
+        w.innerHTML = '<a data-otb-cta="count" target="_blank" rel="noopener"><span><span class="okb01-ct-s">지금 <b>' +
+          String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '명</b>이 알림 신청 중</span>' +
+          '<span class="okb01-ct-l">신청한 분만 <b>' + c.price + '</b>원부터</span></span>' +
+          '<svg viewBox="0 0 30 30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#FFFFFF"/>' +
+          '<path d="M10 15h10M16 11l4 4-4 4" stroke="#0F1822" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
+        w.firstChild.href = CFG.form;
+        var fit = function () { w.style.setProperty('--u', (body.clientWidth || 390) / 390 + 'px'); };
+        fit(); window.addEventListener('resize', fit);
+        w.insertBefore(st, w.firstChild);
+        im.parentNode.insertBefore(w, im);
+        label();
+      }).catch(function (e) { warn('countCard', e); });
+    } catch (e) { warn('countCard', e); }
+  }
+
   /* ⑨ 틱톡 «상품 봄» 되살리기(대표 2026-12-23) — 카페24 틱톡 코드가 가격 자리에 판매가 대체문구(«사전알림 신청 중»)를 따옴표 없이
      넣어 그 블록이 통째로 문법 오류가 난다. 그때만(ViewEvent 가 없을 때만) 가격 없이 대신 보낸다.
      가격이 숫자로 돌아오면 저절로 쉬고, 카페24 자체 «보냄» 표시를 같이 써서 두 번 나가지 않는다. */
@@ -451,7 +490,7 @@
   if (document.readyState === 'complete') tiktokView();
   else window.addEventListener('load', tiktokView);
 
-  function boot() { bar(); pcTop(); gifFix(); label(); setTimeout(function () { pcTop(); gifFix(); label(); }, 1200); }
+  function boot() { bar(); pcTop(); countCard(); gifFix(); label(); setTimeout(function () { pcTop(); gifFix(); label(); }, 1200); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
