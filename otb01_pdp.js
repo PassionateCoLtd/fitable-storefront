@@ -441,8 +441,12 @@
     try {
       var c = CFG.countCard;
       if (!c || !window.fetch) return;
-      fetch(c.url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-        var n = d && d.count, body = document.getElementById('otb01-d');
+      var get = function () {
+        return fetch(c.url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.count; });
+      };
+      var fmt = function (n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '명'; };
+      get().then(function (n) {
+        var body = document.getElementById('otb01-d');
         if (typeof n !== 'number' || !(n > 0) || !body || document.getElementById('okb01-count')) return;
         var im = body.querySelector('img');
         if (!im || !im.parentNode) return;
@@ -456,7 +460,7 @@
           '#okb01-count svg{flex:none;width:calc(30*var(--u));height:calc(30*var(--u));}';
         var w = document.createElement('div'); w.id = 'okb01-count';
         w.innerHTML = '<a data-otb-cta="count" target="_blank" rel="noopener"><span><span class="okb01-ct-s">지금 <b>' +
-          String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '명</b>이 알림 신청 중</span>' +
+          fmt(n) + '</b>이 알림 신청 중</span>' +
           '<span class="okb01-ct-l">신청한 분만 <b>' + c.price + '</b>원부터</span></span>' +
           '<svg viewBox="0 0 30 30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#FFFFFF"/>' +
           '<path d="M10 15h10M16 11l4 4-4 4" stroke="#0F1822" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
@@ -466,6 +470,16 @@
         w.insertBefore(st, w.firstChild);
         im.parentNode.insertBefore(w, im);
         label();
+        /* 열어 둔 화면에서도 숫자가 올라가게(대표 2026-12-24). 카드가 보일 때만 1분마다, 한 화면에서 최대 30번 묻는다.
+           늘었을 때만 바꾸고, 실패하면 보이던 숫자를 그대로 둔다. */
+        var asked = 0, tick = setInterval(function () {
+          var q = w.getBoundingClientRect();
+          if (document.hidden || q.bottom < 0 || q.top > window.innerHeight) return;
+          if (++asked >= 30) clearInterval(tick);
+          get().then(function (m) {
+            if (typeof m === 'number' && m > n) { n = m; w.querySelector('.okb01-ct-s b').textContent = fmt(n); }
+          }).catch(function () {});
+        }, 60000);
       }).catch(function (e) { warn('countCard', e); });
     } catch (e) { warn('countCard', e); }
   }
