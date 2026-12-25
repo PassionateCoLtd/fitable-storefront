@@ -32,7 +32,7 @@
       codeEntry: 'entry.2069746961',
       label: '알림 신청',
       barTitle: '오브제 테이블바이크',
-      barSub: '알림 신청자만 469,000원',
+      barSub: '알림 신청자 200대 한정 469,000원',
       sessionKey: 'otb01_utm',
       showAfter: 0,            // 0 = 첫 화면부터 바로 노출(대표 지시 2026-09-02 — 한참 내려야 나오던 것)
       hideGallery: true,
@@ -186,7 +186,7 @@
       // 모바일 오른쪽 76px 는 비워둔다 — 채널톡 상담 버튼이 그 자리에 떠서 CTA 「…받기」를 가린다(2026-09-02 실측)
       '@media (max-width:520px){#otb01-bar{padding:10px 76px 10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;}' +
       '#otb01-bar .otb01-l{font-size:11.5px;}#otb01-bar .otb01-b{padding:13px 18px;font-size:14px;}}' +
-      (CFG.key === 'otb01' ? '@media (max-width:350px){#otb01-bar .otb01-b{padding-inline:10px;}}' : '') +
+      (CFG.key === 'otb01' ? '@media (max-width:375px){#otb01-bar .otb01-b{padding-inline:10px;}}@media (max-width:350px){#otb01-bar{padding-left:8px;gap:5px;}#otb01-bar .otb01-s{font-size:11px;letter-spacing:-.035em;}}' : '') +
       (CFG.pcTop ?
         '#okb01-pctop{margin:0;padding:20px 0 0;border-top:1px solid #E6E0D9;text-align:left;}' +
         '#okb01-pctop .okb01-pt-l{margin:0 0 18px;font-size:13.5px;line-height:1.9;color:#6D615A;letter-spacing:-.01em;word-break:keep-all;}' +
