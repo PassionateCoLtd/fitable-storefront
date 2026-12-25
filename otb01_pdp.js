@@ -45,7 +45,7 @@
       codeEntry: null,
       label: '사전알림 신청',
       barTitle: '오브제 리스트벨',
-      barSub: '알림 신청 후 설문 완료 시 10% 할인쿠폰',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
+      barSub: '신청자 전용 구매 링크를 문자로 드려요',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
       sessionKey: 'okb01_utm',
       showAfter: 0,
       theme: objetTheme,
@@ -64,7 +64,7 @@
       countCard: { url: 'https://fitable-dashboard.ngrok.app/api/okb01/signup', price: '47,200' },
       pcTop: {
         lines: ['12 · 18 · 24 lb 세 가지 무게', '무광 연회색 PVC 코팅', '손잡이를 잡거나 팔에 끼우는 두 가지 그립'],
-        note: '알림 신청 후 설문 완료 시 10% 할인쿠폰'
+        note: '신청자 전용 구매 링크를 문자로 드려요'
       }
     }
   };
