@@ -69,6 +69,9 @@
     }
   };
   PRODUCTS['208'] = PRODUCTS['185'];   // 2026-12-23 리스트벨 순서 변경 테스트 페이지(185와 동일 CTA/고정바)
+  /* 185 공개 판매판(대표 2026-12-25, 12/29 10시에 이 판으로 바꿈): 185 는 구매 버튼을 숨기지 않고 신청 바·인원 카드도 안 띄운다.
+     설문 감사 화면의 «카카오톡 채널 추가» 이동(?okb_go=kakao)만 남긴다. 208(시험)은 옛 신청 화면 그대로. */
+  PRODUCTS['185'] = { key: 'okb01', kakaoAdd: PRODUCTS['208'].kakaoAdd, redirectOnly: true };
   var HIDE = [
     '.xans-product-detail .infoArea > .xans-product-action:not(.wish_btn)',
     '.ec-base-button.gColumn', 'a.buy_btn', 'a.cart_btn', 'span.sold', '.sns_pay',
@@ -140,6 +143,7 @@
       return;
     }
   } catch (e) {}
+  if (CFG.redirectOnly) return;   // 185 판매판: 여기서 끝(구매 버튼 가림·신청 바·인원 카드 없음)
   if (window.__otb01pdp) return; window.__otb01pdp = 1;
   /* 핵심 루틴이 죽으면 «조용히» 죽지 않게 — 광고 켜 놓고 구매버튼이 보이는 걸 모르면 안 된다 */
   function warn(where, e) { try { console.warn('[otb01_pdp] ' + where + ' 실패:', e && e.message ? e.message : e); } catch (x) {} }
