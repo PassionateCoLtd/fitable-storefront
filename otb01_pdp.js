@@ -24,15 +24,16 @@
      (카페24 스킨·스크립트태그 신규 금지 — 개발사 요청 2026-09-11). 본문 래퍼 id(#otb01-d)·버튼 표식(data-otb-cta)은
      두 상품 공용 계약이다. 설문 entry 는 폼을 다시 세울 때마다 바뀌어 OKB01 은 codeEntry 를 박지 않는다(null)
      — 확인코드·번호 프리필은 신청 서버가 config 에서 읽어 돌려준다(otb01_signup_form.js). */
+  var objetTheme = { bar: '#0F1822', title: '#FFFFFF', sub: '#AAB2BC', btn: '#FFFFFF', btnFg: '#0F1822', pcBtn: '#0F1822' };
   var PRODUCTS = {
     '176': {
       key: 'otb01',
       form: 'https://docs.google.com/forms/d/e/1FAIpQLSc9UPRzbGt6gG8_wTQqXB75LZMai0jsncnYMw-wKjv13oUtJw/viewform',
       codeEntry: 'entry.2069746961',
       label: '알림 신청',
-      barTitle: '469,000원',   // 2026-12-23 대표 «오픈 알림 신청·결제 없음 짜침» → 상세와 같은 전용가
-      barSub: '200대 한정',
-     // (옛 설명) 가격을 고정바에 올렸다(2026-09-04) — 신청자의 61%가 가격을 못 보고 눌렀고, 고정바가 클릭의 43%를 차지한다
+      barTitle: '오브제 테이블바이크',
+      barSub: '설문 완료 시 1시간 먼저 구매',
+      theme: objetTheme,
       sessionKey: 'otb01_utm',
       showAfter: 0,            // 0 = 첫 화면부터 바로 노출(대표 지시 2026-09-02 — 한참 내려야 나오던 것)
       hideGallery: true,
@@ -48,7 +49,7 @@
       barSub: '알림 신청 후 설문 완료 시 10% 할인쿠폰',   // 가격은 싣지 않는다(대표 결정 2026-09-23)
       sessionKey: 'okb01_utm',
       showAfter: 0,
-      theme: { bar: '#0F1822', title: '#FFFFFF', sub: '#AAB2BC', btn: '#FFFFFF', btnFg: '#0F1822', pcBtn: '#0F1822' },   // 상세 ver 261202 남색 톤에 맞춤(대표 12/2 «색상 맞춰줘»)
+      theme: objetTheme,
       kakaoAdd: 'https://pf.kakao.com/_xoxjTxlxj/friend',   // 설문 감사 화면의 «카카오톡 채널 추가» 추적 링크(?okb_go=kakao)가 보내는 곳(대표 12/2)
       barAlways: true,         // 대표 지시 2026-09-23 「스티키 CTA 맨위 중간 아래 다」 — 하단 신청 버튼이 보여도 고정바를 숨기지 않는다
       hideGallery: false,      // 대표 지시: 썸네일(대표+추가 12장)을 보여준다 — OTB01 처럼 접지 않는다
@@ -186,6 +187,7 @@
       // 모바일 오른쪽 76px 는 비워둔다 — 채널톡 상담 버튼이 그 자리에 떠서 CTA 「…받기」를 가린다(2026-09-02 실측)
       '@media (max-width:520px){#otb01-bar{padding:10px 76px 10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;}' +
       '#otb01-bar .otb01-l{font-size:11.5px;}#otb01-bar .otb01-b{padding:13px 18px;font-size:14px;}}' +
+      (CFG.key === 'otb01' ? '@media (max-width:350px){#otb01-bar .otb01-b{padding-inline:10px;}}' : '') +
       (CFG.pcTop ?
         '#okb01-pctop{margin:0;padding:20px 0 0;border-top:1px solid #E6E0D9;text-align:left;}' +
         '#okb01-pctop .okb01-pt-l{margin:0 0 18px;font-size:13.5px;line-height:1.9;color:#6D615A;letter-spacing:-.01em;word-break:keep-all;}' +
