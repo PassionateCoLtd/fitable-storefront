@@ -36,11 +36,13 @@
           consent: '[필수] 개인정보 수집·이용 동의 — 목적: 사전예약 오픈 안내·전용 구매 링크 발송·응답 분석, ' +
             '보유기간: 수집일로부터 3개월',
           submit: '알림 신청',
-          step: '신청 완료',
-          sTitle: '알림 신청이\n완료되었습니다',
-          sCond: '1분 설문에 답해주시면\n구매 링크를 1시간 먼저 보내드립니다',
-          sBtn: '1분 설문하고 링크 먼저 받기',
-          sNote: '200대 한정 469,000원 · 1월 초 문자 발송',
+          step: '번호 등록 완료',
+          sTitle: '3만 원 싸게 사는 200대,\n남들보다 먼저 구매하세요',
+          sCond: '설문하신 분만 1시간 먼저 구매하실 수 있어요',
+          sBtn: '2분 설문하고 먼저 구매하기',
+          sNote: '1월 초, 469,000원 구매 링크를 문자로 보내드려요',
+          /* 완료 화면을 사진 시트로 보여 준다(대표 2026-12-25). 이 칸이 없는 상품(185·208)은 옛 화면 그대로 */
+          sheet: { img: 'https://cdn.jsdelivr.net/gh/PassionateCoLtd/fitable-storefront@a295f8c50b94581ad15742a0dc2dfcb9a13bff46/img/otb01_sheet_hero_1225.jpg', deal: '200대 한정', price: '469,000원', after: '이후 499,000원' },
           retry: '잠시 연결이 원활하지 않습니다. 「알림 신청」을 한 번 더 눌러 주세요.'
         }
       },
@@ -635,6 +637,8 @@
 
     function showModal(ctaLocation) {
       var e = buildModal();
+      sheetOff(e);
+      if (T.sheet && !sheetImg) { sheetImg = new Image(); sheetImg.src = T.sheet.img; }   // 완료 화면 사진을 미리 받아 둔다
       e.formPanel.style.display = 'block';
       e.successPanel.style.display = 'none';
       if (e.weightBadge) {
@@ -661,6 +665,91 @@
       if (!els) return;
       els.overlay.style.display = 'none';
       els.modal.style.display = 'none';
+    }
+
+    /* ─── 완료 화면 사진 시트(T.sheet 가 있는 상품만) — 휴대폰은 아래에서 올라오고 PC 는 가운데 창.
+       글자는 전부 T 에서 textContent 로 넣는다. 창을 다시 열면 sheetOff 가 신청창 모양으로 되돌린다. ─── */
+    var sheetImg = null, sheetBox = null, sheetSaved = null;
+    var SVG = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#26282A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="';
+    function mk(tag, css, text) {
+      var x = document.createElement(tag); x.style.cssText = css;
+      if (text) x.textContent = text;
+      return x;
+    }
+    function svgIn(node, d) { node.innerHTML = SVG + d + '"/></svg>'; return node; }
+
+    function sheetOff(e) {
+      if (!sheetSaved) return;
+      var x = document.getElementById('otb01-close');
+      e.overlay.style.zIndex = sheetSaved.oz;
+      e.modal.style.cssText = sheetSaved.modal;
+      x.style.cssText = sheetSaved.close; x.textContent = '×';
+      for (var i = 0; i < sheetSaved.kids.length; i++) sheetSaved.kids[i].style.display = sheetSaved.disp[i];
+      e.surveyBtn.style.cssText = sheetSaved.btn; e.surveyBtn.textContent = T.sBtn;
+      e.successPanel.insertBefore(e.surveyBtn, sheetSaved.next);
+      if (sheetBox) sheetBox.style.display = 'none';
+      sheetSaved = null;
+    }
+
+    function sheetLook(e) {
+      if (sheetSaved) return;
+      var m = e.modal, p = e.successPanel, S = T.sheet, x = document.getElementById('otb01-close');
+      var kids = [], disp = [], i;
+      for (i = 0; i < p.children.length; i++) if (p.children[i] !== sheetBox && p.children[i] !== e.surveyBtn) { kids.push(p.children[i]); disp.push(p.children[i].style.display); }
+      sheetSaved = { oz: e.overlay.style.zIndex, modal: m.style.cssText, close: x.style.cssText, btn: e.surveyBtn.style.cssText,
+                     next: e.surveyBtn.nextSibling, kids: kids, disp: disp };
+      for (i = 0; i < kids.length; i++) kids[i].style.display = 'none';
+      if (!document.getElementById('otb01-sheet-css')) {
+        var css = document.createElement('style'); css.id = 'otb01-sheet-css';
+        css.textContent = '@keyframes otb01Up{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}' +
+          '#otb01-hero{height:240px}#otb01-sheet-body{padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px))}#otb01-sheet-t{font-size:24px}' +
+          '#otb01-sheet-w{margin:10px 0 22px}#otb01-sheet-p{margin-top:20px}' +
+          '@media (max-width:374px){#otb01-sheet-t{font-size:21.5px}}' +
+          '@media (max-height:660px){#otb01-hero{height:206px}#otb01-sheet-body{padding-top:20px}#otb01-sheet-p{margin-top:14px}#otb01-sheet-w{margin-bottom:16px}}' +
+          '@media (max-height:560px){#otb01-hero{height:140px}}@media (max-height:470px){#otb01-hero{height:64px}#otb01-sheet-ok{right:auto!important;left:14px}}' +
+          '#otb01-survey-btn:focus-visible,#otb01-close:focus-visible{outline:2px solid #26282A;outline-offset:3px}' +
+          '@media (prefers-reduced-motion:reduce){#otb01-modal{animation:none!important}}';
+        document.head.appendChild(css);
+      }
+      /* 상담 버튼(z-index 최상위)이 설문 버튼을 가리지 않게 시트를 맨 위로 */
+      e.overlay.style.zIndex = '2147483646';
+      var phone = window.innerWidth < 600;
+      m.style.cssText += ';z-index:2147483647;padding:0;overflow-x:hidden;overflow-y:auto;box-shadow:none;' + (phone
+        ? 'left:0;right:0;top:auto;bottom:0;width:100%;max-width:none;max-height:92vh;transform:none;border-radius:20px 20px 0 0;animation:otb01Up .42s cubic-bezier(.16,1,.3,1);'
+        : 'width:400px;max-width:92vw;max-height:94vh;border-radius:16px;');
+      m.scrollTop = 0;
+      svgIn(x, 'M2 2l10 10M12 2L2 12');
+      x.style.cssText = 'position:absolute;z-index:2;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;' +
+        'background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;';
+      var F = 'letter-spacing:-.02em;word-break:keep-all;';
+      if (!sheetBox) {
+        sheetBox = mk('div', 'text-align:left;');
+        var hero = mk('div', 'position:relative;background:#E9E5DF center 60%/cover no-repeat;'); hero.id = 'otb01-hero';
+        hero.style.backgroundImage = 'url("' + S.img + '")';
+        var ok = svgIn(mk('span', 'position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;gap:6px;height:28px;' +
+          'padding:0 11px 0 9px;border-radius:14px;background:rgba(255,255,255,.88);font-size:12.5px;font-weight:600;color:#26282A;' + F), 'M2.5 7.5l3 3 6-7');
+        ok.id = 'otb01-sheet-ok'; ok.appendChild(document.createTextNode(T.step)); hero.appendChild(ok);
+        var body = mk('div', ''); body.id = 'otb01-sheet-body';
+        var t = T.sTitle.split('\n'), h = mk('div', 'line-height:1.36;color:#17181A;' + F); h.id = 'otb01-sheet-t';
+        h.appendChild(mk('div', 'font-weight:300;', t[0])); h.appendChild(mk('div', 'font-weight:700;', t[1]));
+        var pr = mk('div', 'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding-top:14px;' +
+          'border-top:1px solid #E3E4E6;font-variant-numeric:tabular-nums;' + F); pr.id = 'otb01-sheet-p';
+        var l = mk('span', 'font-size:14px;color:#17181A;', S.deal + ' ');
+        l.appendChild(mk('b', 'font-size:20px;font-weight:700;margin-left:4px;', S.price));
+        pr.appendChild(l); pr.appendChild(mk('span', 'font-size:13.5px;color:#6A6D72;', S.after));
+        var w = mk('div', 'font-size:14px;line-height:1.55;color:#4A4D52;' + F, T.sCond); w.id = 'otb01-sheet-w';
+        var slot = mk('div', ''); slot.id = 'otb01-btn-slot';
+        body.appendChild(h); body.appendChild(pr); body.appendChild(w); body.appendChild(slot);
+        body.appendChild(mk('div', 'font-size:12.5px;line-height:1.5;color:#6A6D72;margin:14px 0 0;text-align:center;' + F, T.sNote));
+        sheetBox.appendChild(hero); sheetBox.appendChild(body); p.appendChild(sheetBox);
+      }
+      sheetBox.style.display = 'block';
+      var bt = e.surveyBtn; bt.textContent = '';
+      bt.style.cssText = 'width:100%;min-height:58px;padding:8px 14px 8px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+        'border:0;border-radius:12px;background:#26282A;color:#fff;font-family:inherit;font-size:16.5px;font-weight:600;text-align:left;cursor:pointer;' + F;
+      bt.appendChild(mk('span', '', T.sBtn));
+      bt.appendChild(svgIn(mk('span', 'width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;'), 'M2 7h10M8 3l4 4-4 4'));
+      document.getElementById('otb01-btn-slot').appendChild(bt);
     }
 
     var inFlight = false;   // 엔터 연타·버튼 연타로 같은 신청이 두 번 나가지 않게(코덱스 지적 2026-09-23)
@@ -758,6 +847,7 @@
           }
           e.formPanel.style.display = 'none';
           e.successPanel.style.display = 'block';
+          if (T.sheet) { try { e.phoneInput.blur(); sheetLook(e); } catch (err) { sheetOff(e); } }   // blur = 휴대폰 키보드를 내려 버튼을 가리지 않게
           e.surveyBtn.onclick = function () {
             fireGtag(EV + '_pdp_survey_open', { cta_location: ctaLocation, code: code });
             pushDL(EV + '_pdp_survey_open', { cta_location: ctaLocation, code: code });
