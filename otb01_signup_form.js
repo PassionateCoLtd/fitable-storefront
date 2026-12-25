@@ -183,12 +183,27 @@
       }
     }
 
+    /* 우리 몰 메인 배너·상품 카드를 눌러 들어온 신청 표시(2026-12-25 대표 «추적장치 다 달아줘»).
+       home_card_track.js 가 누를 때 남긴 fit_home_click 을 읽는다. 광고 등 유입값이 있으면 절대 덮지 않고,
+       같은 상품을 30분 안에 눌렀을 때만 onsite / home_hero·home_card·home_list 로 적는다. */
+    function homeMark(utm) {
+      try {
+        if (utm.source !== CFG.DEFAULT_SOURCE) return utm;
+        var m = JSON.parse(sessionStorage.getItem('fit_home_click') || 'null');
+        var age = m ? Date.now() - m.ts : -1;
+        if (m && String(m.product_no) === pno() && /^[a-z_]{3,20}$/.test(m.slot) && age >= 0 && age < 1800000) {
+          return { source: 'onsite', content: m.slot };
+        }
+      } catch (e) {}
+      return utm;
+    }
+
     function getUtm() {
       try {
         var stored = sessionStorage.getItem(CFG.SESSION_KEY);
         if (stored) {
           var parsed = JSON.parse(stored);
-          if (parsed && parsed.source) return parsed;
+          if (parsed && parsed.source) return homeMark(parsed);
         }
       } catch (e) {}
       var qp;
@@ -197,7 +212,7 @@
       var content = (qp && qp.get('utm_content')) || CFG.DEFAULT_CONTENT;
       var utm = { source: source, content: content };
       try { sessionStorage.setItem(CFG.SESSION_KEY, JSON.stringify(utm)); } catch (e) {}
-      return utm;
+      return homeMark(utm);
     }
 
     function makeCode(utmSource, utmContent, ctaLocation) {
