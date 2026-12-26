@@ -219,8 +219,18 @@
       return sanitizeCode(utmSource + '-' + utmContent + '-' + ctaLocation + '-' + kstStamp());
     }
 
+    /* 자동완성은 «+82 10-1234-5678»(12자리)로 넣는다. 그대로 11자리에서 자르면 끝 숫자가 사라져
+       연락 못 하는 번호가 남는다(2026-12-26, 16건). 자르기 전에 010 번호로 바꾼다. */
+    function cleanPhone(v) {
+      var d = String(v || '').replace(/\D/g, '');
+      if (/^0*82/.test(d)) d = '0' + d.replace(/^0*82/, '');
+      d = d.replace(/^00+/, '0');
+      if (/^10\d{8}$/.test(d)) d = '0' + d;
+      return d.slice(0, 11);
+    }
+
     function formatPhoneDisplay(v) {
-      var d = String(v || '').replace(/\D/g, '').slice(0, 11);
+      var d = cleanPhone(v);
       if (d.length < 4) return d;
       if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
       return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7, 11);
@@ -771,9 +781,9 @@
     function submitSignup(ctaLocation) {
       if (inFlight) return;
       var e = buildModal();
-      var rawPhone = e.phoneInput.value.replace(/\D/g, '');
-      if (rawPhone.length < 10 || rawPhone.length > 11) {
-        showError('휴대폰 번호를 정확히 입력해 주세요');
+      var rawPhone = cleanPhone(e.phoneInput.value);
+      if (!/^010\d{8}$/.test(rawPhone)) {
+        showError('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요');
         return;
       }
       if (!e.consentCheck.checked) {
