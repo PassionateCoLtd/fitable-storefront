@@ -32,7 +32,10 @@
       codeEntry: 'entry.2069746961',
       label: '알림 신청',
       barTitle: '오브제 테이블바이크',
-      barSub: '알림 신청자 200대 한정 469,000원',
+      /* [자비스 추가 2026-12-28] 가격 카드(6-1 아래) 도달 전엔 전용 링크, 도달 시 469,000원 전환 (가설-테스트) */
+      barSub: '알림 신청자 전용 구매링크 · 선착순 200대',
+      barSubAfter: '알림 신청자 200대 한정 469,000원',
+      priceAnchor: 'otb176-price-anchor',
       sessionKey: 'otb01_utm',
       showAfter: 0,            // 0 = 첫 화면부터 바로 노출(대표 지시 2026-09-02 — 한참 내려야 나오던 것)
       hideGallery: true,
@@ -358,6 +361,12 @@
         var on = past && !atEnd;
         b.style.display = on ? 'flex' : 'none';
         try { document.body.classList[on ? 'add' : 'remove']('otb01-bar-on'); } catch (e2) {}
+        if (CFG.priceAnchor && CFG.barSubAfter) {
+          var pa = document.getElementById(CFG.priceAnchor);
+          var reached = pa ? (pa.getBoundingClientRect().top <= window.innerHeight * 0.85) : false;
+          var want = reached ? CFG.barSubAfter : CFG.barSub;
+          if (t2.textContent !== want) t2.textContent = want;
+        }
       } catch (e) {}
     }
     window.addEventListener('scroll', onScroll, { passive: true });
