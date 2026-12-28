@@ -190,6 +190,16 @@
       '@media (max-width:520px){#otb01-bar{padding:10px 76px 10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;}' +
       '#otb01-bar .otb01-l{font-size:11.5px;}#otb01-bar .otb01-b{padding:13px 18px;font-size:14px;}}' +
       (CFG.key === 'otb01' ? '@media (max-width:375px){#otb01-bar .otb01-b{padding-inline:10px;}}@media (max-width:350px){#otb01-bar{padding-left:8px;gap:5px;}#otb01-bar .otb01-s{font-size:11px;letter-spacing:-.035em;}}' : '') +
+      /* [자비스 추가 2026-12-28] PC(>=768px) 860px 중앙 플로팅 도크 스티키 바 */
+      '@media (min-width:768px){' +
+      '#otb01-bar{left:50%;right:auto;bottom:20px;transform:translateX(-50%);width:calc(100% - 48px);max-width:860px;box-sizing:border-box;' +
+      'border-radius:14px;padding:16px 24px;gap:24px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 36px rgba(0,0,0,0.34);}' +
+      '#otb01-bar .otb01-l{gap:4px;}' +
+      '#otb01-bar .otb01-t{font-size:17px;letter-spacing:-.02em;}' +
+      '#otb01-bar .otb01-s{font-size:14px;}' +
+      '#otb01-bar .otb01-b{min-width:210px;padding:15px 36px;font-size:16px;text-align:center;border-radius:10px;transition:filter .15s ease,transform .15s ease;}' +
+      '#otb01-bar .otb01-b:hover{filter:brightness(1.07);transform:translateY(-1px);}' +
+      'body.otb01-bar-on #otb01-d{padding-bottom:120px;}}' +
       (CFG.pcTop ?
         '#okb01-pctop{margin:0;padding:20px 0 0;border-top:1px solid #E6E0D9;text-align:left;}' +
         '#okb01-pctop .okb01-pt-l{margin:0 0 18px;font-size:13.5px;line-height:1.9;color:#6D615A;letter-spacing:-.01em;word-break:keep-all;}' +
