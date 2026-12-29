@@ -146,6 +146,12 @@
       return;
     }
   } catch (e) {}
+  /* [자비스 추가 2026-12-29] 메뉴 «사전예약 알림신청»(분류 167)은 상품을 사전알림용 틀(detail2)로 연다. 그 틀에는 구매 버튼이 없어
+     판매 중인 185 는 구매 화면(detail)으로 보낸다. 주소 뒤 꼬리표(utm 등)는 그대로 둔다. */
+  if (CFG.redirectOnly && /^\/product\/detail2\.html$/.test(location.pathname)) {
+    location.replace('/product/detail.html' + location.search + location.hash);
+    return;
+  }
   if (CFG.redirectOnly) return;   // 185 판매판: 여기서 끝(구매 버튼 가림·신청 바·인원 카드 없음)
   if (window.__otb01pdp) return; window.__otb01pdp = 1;
   /* 핵심 루틴이 죽으면 «조용히» 죽지 않게 — 광고 켜 놓고 구매버튼이 보이는 걸 모르면 안 된다 */
