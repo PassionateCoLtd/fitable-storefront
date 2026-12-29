@@ -127,6 +127,12 @@
   }
   var CFG = PRODUCTS[pno()];
   function T(k, d) { return (CFG && CFG.theme && CFG.theme[k]) || d; }   // 상품별 색(없으면 예전 색)
+  /* [자비스 추가 2026-12-29] detail2(사전알림용 틀)에는 구매 버튼이 없다. 알림 신청 중으로 등록된 상품만 남기고
+     나머지(판매 상품 전부)는 구매 화면(detail)으로 보낸다. 상품마다 따로 넣지 않아도 되게 기본값으로 둔다(대표 12/29 «원천을 막아»). */
+  if (!CFG && pno() && /^\/product\/detail2\.html$/.test(location.pathname)) {
+    location.replace('/product/detail.html' + location.search + location.hash);
+    return;
+  }
   if (!CFG) return;
   /* 추적 링크: …detail.html?product_no=185&okb_go=kakao&utm_… 로 들어오면 GA4 에 «채널 추가 누름» 한 줄을 남기고
      카카오톡 채널 추가 화면으로 보낸다(구글 설문 감사 화면에는 추적 코드를 못 심어서 우리 몰을 한 번 거친다).
